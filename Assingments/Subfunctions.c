@@ -105,3 +105,19 @@ void read_adsb_packet(FILE* file, ADSBPacket* packet) {
         }
     }
 }
+
+
+//Current velocity function
+
+float current_velocity(float *speed, float *heading){
+    float V_n = *speed * cos(*heading);
+    float V_e = *speed * sin(*heading);
+    return V_n, V_e;
+}
+
+//Current 
+void current_position(float *north, float *east, float *altitude, float *V_n, float *V_e, float time){
+    *north += (*V_n) * time;
+    *east += (*V_e) * time;
+    // Altitude remains constant in this simple model
+}
