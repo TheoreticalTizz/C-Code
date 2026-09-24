@@ -9,6 +9,10 @@
 //datastructure 
 #include "message.h"
 
+struct Node{
+    ADSBPacket packet;
+    struct Node* next;
+}list;
 //Parse ADS-B broadcast lines (#ADS-B:6,time:09:02,N:246.8,E:-246.8,alt:6500,head:-37.5,speed:270.0)
 
 //F1
@@ -102,15 +106,68 @@ void read_adsb_packet(FILE* file, ADSBPacket* packet) {
 
 //Current velocity function
 
-float current_velocity(float *speed, float *heading){
-    float V_n = *speed * cos(*heading);
-    float V_e = *speed * sin(*heading);
-    return V_n, V_e;
-}
+// float current_velocity(float *speed, float *heading){
+//     float V_n = *speed * cos(*heading);
+//     float V_e = *speed * sin(*heading);
+//     return V_n, V_e;
+// }
 
-//Current 
-void current_position(float *north, float *east, float *altitude, float *V_n, float *V_e, float time){
-    *north += (*V_n) * time;
-    *east += (*V_e) * time;
-    // Altitude remains constant in this simple model
+// //Current 
+// void current_position(float *north, float *east, float *altitude, float *V_n, float *V_e, float time){
+//     *north += (*V_n) * time;
+//     *east += (*V_e) * time;
+//     // Altitude remains constant in this simple model
+// }
+
+//Scan Linked List Function
+
+int scan_list(struct Node* head, int id) {
+    struct Node* current = head;
+    while (current != NULL) {
+        if (current->packet.id == id) {
+            return 1; // Found
+        }
+        current = current->next;
+    }
+    return 0; // Not found
 }
+//Read Line
+FILE* fp = fopen("exampl_input_001", "r");   // or just use stdin later
+char line[MAX_CHAR_LENGTH];
+
+while (fgets(line, sizeof(line), fp) != NULL) {
+    if (strncmp(line, "#ADS-B:", 7) == 0) {
+        ADSBPacket packet;
+        V2parse_adsb_line(line, &packet);
+        // ...find-or-insert `packet` into your tracked list here...
+    } else if (line[0] == '*') {
+        // ...parse request time/ID, dispatch to close/est_pos/num_contacts/check_separation...
+    }
+}
+//Create New Plane Structure
+void New_struct(ADSBPacket* packet) {
+    struct Node* new_node = (struct Node*)malloc(sizeof(struct Node));
+    if (new_node == NULL) {
+        fprintf(stderr, "Memory allocation failed\n");
+        return;
+    }
+    new_node->packet = *packet;
+    new_node->next = NULL;
+
+    // Insert at the end of the list
+    if (list.next == NULL) {
+        list.next = new_node; // First node
+    } else {
+        struct Node* current = list.next;
+        while (current->next != NULL) {
+            current = current->next;
+        }
+        current->next = new_node;
+    }
+}
+//Insert at end of list Function
+//Free Linked List function (when planes leave the airspace and end of program)
+///Free singluar
+///Free All
+//Print List and ADSB Packet Function
+//Update ADSB Packet Function (when planes send new ADSB packets)
