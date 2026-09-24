@@ -137,3 +137,14 @@ void current_position(float *north, float *east, float *altitude, float *V_n, fl
     // Altitude remains constant in this simple model
 }
 ------------------
+
+
+///DATE:24/09/26 9:24   Checkpoint:3\\\ 
+Focused on completing step 1:
+-reading input
+-check if the plane has a structure
+--if not create said structure
+-free memory
+To DO
+--if struct exists: update structure
+-print structure content
