@@ -132,19 +132,43 @@ int scan_list(struct Node* head, int id) {
     return 0; // Not found
 }
 //Read Line
-FILE* fp = fopen("exampl_input_001", "r");   // or just use stdin later
-char line[MAX_CHAR_LENGTH];
+void load_packets(void) {
+    // FILE* fp = fopen("exampl_input_001", "r");
+    // if (fp == NULL) {
+    //     perror("Could not open input file");
+    //     return;
+    // }
 
-while (fgets(line, sizeof(line), fp) != NULL) {
-    if (strncmp(line, "#ADS-B:", 7) == 0) {
-        ADSBPacket packet;
-        V2parse_adsb_line(line, &packet);
-        // ...find-or-insert `packet` into your tracked list here...
-    } else if (line[0] == '*') {
-        // ...parse request time/ID, dispatch to close/est_pos/num_contacts/check_separation...
+    // char line[MAX_CHAR_LENGTH];
+
+    // while (fgets(line, sizeof(line), fp) != NULL) {
+    //     if (strncmp(line, "#ADS-B:", 7) == 0) {
+    //         ADSBPacket packet = {0};
+    //         V2parse_adsb_line(line, &packet);
+    //         New_struct(&packet);
+    //     } else if (line[0] == '*') {
+    //         // Parse request here
+    //     }
+    // }
+
+
+    
+    FILE* fp = fopen("exampl_input_001", "r");   // or just use stdin later
+    char line[MAX_CHAR_LENGTH];
+
+    while (fgets(line, sizeof(line), fp) != NULL) {
+        if (strncmp(line, "#ADS-B:", 7) == 0) {
+            ADSBPacket packet;
+            V2parse_adsb_line(line, &packet);
+            // ...find-or-insert `packet` into your tracked list here...
+        } else if (line[0] == '*') {
+            // ...parse request time/ID, dispatch to close/est_pos/num_contacts/check_separation...
+        }
     }
+    fclose(fp);  
 }
-//Create New Plane Structure
+
+//Create New Plane Structure //Insert at end of list Function
 void New_struct(ADSBPacket* packet) {
     struct Node* new_node = (struct Node*)malloc(sizeof(struct Node));
     if (new_node == NULL) {
@@ -165,9 +189,24 @@ void New_struct(ADSBPacket* packet) {
         current->next = new_node;
     }
 }
-//Insert at end of list Function
+
 //Free Linked List function (when planes leave the airspace and end of program)
 ///Free singluar
+Free_plane(struct Node* node) {
+    if (node != NULL) {
+        free(node);
+    }
+}
 ///Free All
+void Free_all(struct Node* head) {
+    struct Node* current = head;
+    struct Node* next_node;
+
+    while (current != NULL) {
+        next_node = current->next;
+        free(current);
+        current = next_node;
+    }
+}
 //Print List and ADSB Packet Function
 //Update ADSB Packet Function (when planes send new ADSB packets)
