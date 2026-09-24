@@ -2,19 +2,12 @@
 #include <string.h>
 #include <stdlib.h>
 
-
+// GLOBAL DEFINES
+#define MAX_CHAR_LENGTH 256 
 
 
 //datastructure 
-typedef struct {
-    int id;
-    double time;
-    double north;
-    double east;
-    int altitude;
-    double heading;
-    double speed;
-} ADSBPacket;
+#include "message.h"
 
 //Parse ADS-B broadcast lines (#ADS-B:6,time:09:02,N:246.8,E:-246.8,alt:6500,head:-37.5,speed:270.0)
 
@@ -49,9 +42,9 @@ void V1parse_adsb_line(const char* line, ADSBPacket* packet) {
 //F2
 void V2parse_adsb_line(const char* line, ADSBPacket* packet) {
     // Must copy the line because strtok modifies it
-    char buffer[256];
+    char buffer[MAX_CHAR_LENGTH];
     strncpy(buffer, line, sizeof(buffer));
-    buffer[255] = '\0';
+    buffer[MAX_CHAR_LENGTH - 1] = '\0';
 
     // Check prefix
     if (strncmp(buffer, "#ADS-B:", 7) != 0) {
