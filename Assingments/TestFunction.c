@@ -14,24 +14,48 @@ struct Node{
     struct Node* next;
 }list;
 //Declaring Functions
+void V2parse_adsb_line(const char* line, ADSBPacket* packet);
+void read_adsb_packet(FILE* file, ADSBPacket* packet);
+void New_struct(ADSBPacket* packet);
+void Free_plane(struct Node* node);
+void Free_all(struct Node* head);
+void print_list(struct Node* head);
+int scan_list(struct Node* head, int id);
 
-void main(void){
+//Main
+int main(void){
     //read file
     FILE* fp = fopen("exampl_input_001", "r");   // or just use stdin later
     char line[MAX_CHAR_LENGTH];
 
     while (fgets(line, sizeof(line), fp) != NULL) {
         if (strncmp(line, "#ADS-B:", 7) == 0) {
-            ADSBPacket packet;
-            V2parse_adsb_line(line, &packet);
-            // ...find-or-insert `packet` into your tracked list here...
+            if (scan_list(list.next, atoi(line + 7))) {
+                // Plane already exists in the list, update its packet
+                struct Node* current = list.next;
+                while (current != NULL) {
+                    if (current->packet.id == atoi(line + 7)) {
+                        V2parse_adsb_line(line, &current->packet);
+                        break;
+                    }
+                    current = current->next;
+                }
+            } else {
+                // Plane does not exist in the list, create a new node
+                ADSBPacket packet;
+                V2parse_adsb_line(line, &packet);
+                New_struct(&packet);
+            }
         } else if (line[0] == '*') {
             // ...parse request time/ID, dispatch to close/est_pos/num_contacts/check_separation...
         }
     }
+
+    printf("Final List of planes:\n");
+    print_list(list.next);
     fclose(fp);  
 
-    //
+    //Test End
 
 }
 
@@ -130,7 +154,7 @@ void New_struct(ADSBPacket* packet) {
 
 //Free Linked List function (when planes leave the airspace and end of program)
 ///Free singluar
-Free_plane(struct Node* node) {
+void Free_plane(struct Node* node) {
     if (node != NULL) {
         free(node);
     }
@@ -144,5 +168,16 @@ void Free_all(struct Node* head) {
         next_node = current->next;
         free(current);
         current = next_node;
+    }
+}
+
+void print_list(struct Node* head) {
+    struct Node* current = head;
+    while (current != NULL) {
+        ADSBPacket* packet = &current->packet;
+        printf("ID: %d, Time: %.2f, North: %.2f, East: %.2f, Altitude: %d, Heading: %.2f, Speed: %.2f\n",
+               packet->id, packet->time, packet->north, packet->east,
+               packet->altitude, packet->heading, packet->speed);
+        current = current->next;
     }
 }

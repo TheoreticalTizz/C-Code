@@ -209,4 +209,14 @@ void Free_all(struct Node* head) {
     }
 }
 //Print List and ADSB Packet Function
+void print_list(struct Node* head) {
+    struct Node* current = head;
+    while (current != NULL) {
+        ADSBPacket* packet = &current->packet;
+        printf("ID: %d, Time: %.2f, North: %.2f, East: %.2f, Altitude: %d, Heading: %.2f, Speed: %.2f\n",
+               packet->id, packet->time, packet->north, packet->east,
+               packet->altitude, packet->heading, packet->speed);
+        current = current->next;
+    }
+}
 //Update ADSB Packet Function (when planes send new ADSB packets)
