@@ -153,3 +153,10 @@ To DO
 Finished step 1;
 -update structure: repurposed the parse_adsb_line function
 -print function, did as intended
+
+///DATE:26/09/26 7:17   Checkpoint:6\\\
+Started tackling plane seperation.
+-seperation request check function
+-speration check function
+-intersection position check
+-The function to bring together (function_name {just could think of a good name})

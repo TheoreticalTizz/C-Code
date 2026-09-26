@@ -4,6 +4,8 @@
 
 // GLOBAL DEFINES
 #define MAX_CHAR_LENGTH 256 
+#define M_PI 3.14159265358979323846
+#define MIN_H_DIST 100000.0 // 100 km in meters
 
 
 //datastructure 
@@ -17,7 +19,7 @@ struct Node{
 void V2parse_adsb_line(const char* line, ADSBPacket* packet);
 void read_adsb_packet(FILE* file, ADSBPacket* packet);
 void New_struct(ADSBPacket* packet);
-void Free_plane(struct Node* node);
+void remove_plane(struct Node* node);
 void Free_all(struct Node* head);
 void print_list(struct Node* head);
 int scan_list(struct Node* head, int id);
@@ -158,7 +160,7 @@ void New_struct(ADSBPacket* packet) {
 
 //Free Linked List function (when planes leave the airspace and end of program)
 ///Free singluar
-void Free_plane(struct Node* node) {
+void remove_plane(struct Node* node) {
     if (node != NULL) {
         free(node);
     }
