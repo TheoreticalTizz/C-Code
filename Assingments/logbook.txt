@@ -148,3 +148,8 @@ Focused on completing step 1:
 To DO
 --if struct exists: update structure
 -print structure content
+
+///DATE:25/09/26 4:13   Checkpoint:4-5\\\
+Finished step 1;
+-update structure: repurposed the parse_adsb_line function
+-print function, did as intended

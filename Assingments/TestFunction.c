@@ -21,6 +21,7 @@ void Free_plane(struct Node* node);
 void Free_all(struct Node* head);
 void print_list(struct Node* head);
 int scan_list(struct Node* head, int id);
+int area_check(ADSBPacket* packet);
 
 //Main
 int main(void){
@@ -30,11 +31,14 @@ int main(void){
 
     while (fgets(line, sizeof(line), fp) != NULL) {
         if (strncmp(line, "#ADS-B:", 7) == 0) {
-            if (scan_list(list.next, atoi(line + 7))) {
-                // Plane already exists in the list, update its packet
-                struct Node* current = list.next;
-                while (current != NULL) {
-                    if (current->packet.id == atoi(line + 7)) {
+            ADSBPacket packet;
+            V2parse_adsb_line(line, &packet);
+            if (area_check(&packet)) {
+                if (scan_list(list.next, packet.id)) {
+                    // Plane already exists in the list, update its packet
+                    struct Node* current = list.next;
+                    while (current != NULL) {
+                        if (current->packet.id == packet.id) {
                         V2parse_adsb_line(line, &current->packet);
                         break;
                     }
@@ -180,4 +184,11 @@ void print_list(struct Node* head) {
                packet->altitude, packet->heading, packet->speed);
         current = current->next;
     }
+}
+
+//check if plane is within area of operation (350km radius)
+int area_check(ADSBPacket* packet) {
+    double distance_squared = packet->north * packet->north + packet->east * packet->east;
+    double radius_squared = 350.0 * 350.0; // 350 km radius squared
+    return distance_squared <= radius_squared;
 }

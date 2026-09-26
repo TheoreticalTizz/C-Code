@@ -1,10 +1,12 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include <math.h>
 
 // GLOBAL DEFINES
 #define MAX_CHAR_LENGTH 256 
-
+#define M_PI 3.14159265358979323846
+#define MIN_H_DIST 100000.0 // 100 km in meters
 
 //datastructure 
 #include "message.h"
@@ -12,38 +14,11 @@
 struct Node{
     ADSBPacket packet;
     struct Node* next;
-}list;
+} list;
+
 //Parse ADS-B broadcast lines (#ADS-B:6,time:09:02,N:246.8,E:-246.8,alt:6500,head:-37.5,speed:270.0)
-
-//F1
-void V1parse_adsb_line(const char* line, ADSBPacket* packet) {
-    // Check if the line starts with "#ADS-B:"
-    if (strncmp(line, "#ADS-B:", 7) != 0) {
-        fprintf(stderr, "Invalid ADS-B line format\n");
-        return;
-    }
-
-    // Tokenize the line based on commas
-    char* token = strtok((char*)line + 7, ",");
-    while (token != NULL) {
-        if (strncmp(token, "time:", 5) == 0) {
-            sscanf(token + 5, "%lf", &packet->time);
-        } else if (strncmp(token, "N:", 2) == 0) {
-            sscanf(token + 2, "%lf", &packet->north);
-        } else if (strncmp(token, "E:", 2) == 0) {
-            sscanf(token + 2, "%lf", &packet->east);
-        } else if (strncmp(token, "alt:", 4) == 0) {
-            sscanf(token + 4, "%d", &packet->altitude);
-        } else if (strncmp(token, "head:", 5) == 0) {
-            sscanf(token + 5, "%lf", &packet->heading);
-        } else if (strncmp(token, "speed:", 6) == 0) {
-            sscanf(token + 6, "%lf", &packet->speed);
-        }
-        token = strtok(NULL, ",");
-    }
-}
-
-//F2
+//Update ADSB Packet Function (when planes send new ADSB packets) Done
+//F2 
 void V2parse_adsb_line(const char* line, ADSBPacket* packet) {
     // Must copy the line because strtok modifies it
     char buffer[MAX_CHAR_LENGTH];
@@ -104,20 +79,6 @@ void read_adsb_packet(FILE* file, ADSBPacket* packet) {
 }
 
 
-//Current velocity function
-
-// float current_velocity(float *speed, float *heading){
-//     float V_n = *speed * cos(*heading);
-//     float V_e = *speed * sin(*heading);
-//     return V_n, V_e;
-// }
-
-// //Current 
-// void current_position(float *north, float *east, float *altitude, float *V_n, float *V_e, float time){
-//     *north += (*V_n) * time;
-//     *east += (*V_e) * time;
-//     // Altitude remains constant in this simple model
-// }
 
 //Scan Linked List Function
 
@@ -192,7 +153,7 @@ void New_struct(ADSBPacket* packet) {
 
 //Free Linked List function (when planes leave the airspace and end of program)
 ///Free singluar
-Free_plane(struct Node* node) {
+void remove_plane(struct Node* node) {
     if (node != NULL) {
         free(node);
     }
@@ -219,4 +180,86 @@ void print_list(struct Node* head) {
         current = current->next;
     }
 }
-//Update ADSB Packet Function (when planes send new ADSB packets)
+
+//check if plane is within area of operation (350km radius)
+int area_check(ADSBPacket* packet) {
+    double distance_squared = packet->north * packet->north + packet->east * packet->east;
+    double radius_squared = 350.0 * 350.0; // 350 km radius squared
+    return distance_squared <= radius_squared;
+}
+
+
+/* /// PLANE EXPECTED FUTURE BEHAVIOUR STEP \\\ */
+
+
+//Current velocity function
+
+//Current 
+void current_velocity(ADSBPacket* packet, float *V_n, float *V_e) {
+    *V_n = packet->speed * cos(packet->heading * M_PI / 180.0);
+    *V_e = packet->speed * sin(packet->heading * M_PI / 180.0);
+
+}
+ void future_position(ADSBPacket* packet, float *V_n, float *V_e, double time, double *P_nt, double *P_et) {
+    *P_nt = packet->north + (*V_n) * (time - packet->time);
+    *P_et = packet->east + (*V_e) * (time - packet->time);
+ }
+ //Using these equations, your program should be able to determine an estimate of an aircraft's future position {Yes, done}
+ 
+ /* /// Determining potential separation issues between two aircraft \\\ */
+ 
+ // if the difference in altitude between each aircraft is greater than 750 m
+ // Minimum safe distance = 100km hoizontal, 750m vertical
+/*
+Δpnt_check​​=pn2t_check​​−pn1t_check​​      Problem: How do i store these values for each plane?
+Δpet_check​​=pe2t_check​​−pe1t_check      Answer:Edit list structure to contain a float array or contain each value seperatly.
+Δvn=vn2−vn1
+Δve=ve2−ve1
+*/
+
+void separation_check(ADSBPacket* packet1, ADSBPacket* packet2, double time) {
+    float V_n1, V_e1, V_n2, V_e2;
+    current_velocity(packet1, &V_n1, &V_e1);
+    current_velocity(packet2, &V_n2, &V_e2);
+
+    double P_n1t, P_e1t, P_n2t, P_e2t;
+    future_position(packet1, &V_n1, &V_e1, time, &P_n1t, &P_e1t);
+    future_position(packet2, &V_n2, &V_e2, time, &P_n2t, &P_e2t);
+
+
+}
+
+
+int function_name(float *D_V_n, float *D_V_e, float *D_P_n, float *D_P_e, float *T_int1, float *T_int2) {
+    float a, b, c;
+    a = pow(*D_V_n, 2) + pow(*D_V_e, 2);
+    b = 2 * (*D_V_n * *D_P_n + *D_V_e * *D_P_e);
+    c = pow(*D_P_n, 2) + pow(*D_P_e, 2) - pow(MIN_H_DIST, 2); // 100 km horizontal separation
+    if(pow(b, 2) - 4*a*c > 0) {
+        *T_int1 = (-b + sqrt(pow(b, 2) - 4*a*c)) / (2*a);
+        *T_int2 = (-b - sqrt(pow(b, 2) - 4*a*c)) / (2*a);
+        return 2; //two intersection points
+    }
+    else if(pow(b, 2) - 4*a*c == 0) {
+        *T_int1 = *T_int2 = -b / (2*a);
+        return 1; //one intersection point
+    } 
+    else {
+        return 0; //no septation issue
+    }
+}
+
+void intersection_pos(float *D_V_n, float *D_V_e, float *D_P_n, float *D_P_e, float *T_int1, float *T_int2, double *P_n_T_check, double *P_e_T_check) {
+    *P_n_T_check = *P_n_T_check + *D_V_n * *T_int1;
+    *P_e_T_check = *P_e_T_check + *D_V_e * *T_int1;
+}
+
+//Seperation Request Check [*time:<hour>:<minute>,check_separation,<Aircraft_ID>,<minimum_sep_distance>]
+int Sep_Reqest_check(char *line, float *T_check, int *A_ID, float *min_sep) {
+    // Parse the line to extract time, aircraft ID, and minimum separation distance
+    if(strstr(line, "check_separation")) {
+        sscanf(line, "*time:%f,check_separation,%d,%f", T_check, A_ID, min_sep);
+        return 1; // Successfully parsed
+    }
+    return 0; // Failed to parse not asking for seperation check
+}
