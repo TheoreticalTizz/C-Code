@@ -73,8 +73,28 @@ int read_line(char* line) {
             //close entire program
             return 1;
         }
-        //Current Position check
+        //Current Position check (Example: *time:<hour>:<minute>,est_pos,<Aircraft_ID>)
         else if(strcmp(token, "est_pos") == 0) {
+            //fetch plane id 
+            int plane_id = atoi(strtok(NULL, ",")); // Get the next token and convert to int
+
+            //fetch plane packet from list
+            struct Node* node = scan_list(list.next, plane_id);
+            if (node == NULL) {
+                printf("Aircraft (ID:%d) not currently in area of operation\n", plane_id);
+                return 0;
+            }
+            ADSBPacket* packet = &node->packet;
+
+            //fetch current time from line
+            char* time_token = strtok(NULL, ",");
+            int current_time = 0;
+            if (time_token != NULL) {
+                int hh, mm;
+                sscanf(time_token, "%d:%d", &hh, &mm);
+                current_time = hh * 3600 + mm * 60;   // convert to seconds since midnight
+            }
+
             return 0;
         }
         
@@ -229,12 +249,12 @@ void print_list(struct Node* head) {
 //check if plane is within area of operation (350km radius)
 int area_check_packet(ADSBPacket* packet) {
     double distance_squared = packet->north * packet->north + packet->east * packet->east;
-    double radius_squared = 350.0 * 350.0; // 350 km radius squared
+    double radius_squared = 350.0 * 350.0 * (1000000); // 350 km radius squared in meters
     return distance_squared <= radius_squared;
 }
 int area_check_pos(double north, double east) {
     double distance_squared = north * north + east * east;
-    double radius_squared = 350.0 * 350.0* (1000000); // 350 km radius squared in meters
+    double radius_squared = 350.0 * 350.0 * (1000000); // 350 km radius squared in meters
     return distance_squared <= radius_squared;
 }
 
@@ -242,11 +262,14 @@ int area_check_pos(double north, double east) {
 
 //Estimate Current position function
 void est_pos(ADSBPacket* packet, double current_time, double* est_north, double* est_east) {
-    float V_n, V_e, P_n_t, P_e_t;
+    float V_n, V_e;
     current_velocity(packet, &V_n, &V_e);
-    future_position(packet, &V_n, &V_e, current_time, est_north, est_east, &P_n_t, &P_e_t);
+    future_position(packet, &V_n, &V_e, current_time, est_north, est_east);
+    //convert to km from meters
+    *est_north /= 1000.0;
+    *est_east /= 1000.0;
     if (area_check_pos(*est_north, *est_east)) {
-        printf("Aircraft (ID:%d): Estimated Position: N:%.2f, E:%.2f\n", packet->id, *est_north, *est_east);
+        printf("Aircraft (ID:%d): Estimated Position: N:%.1f, E:%.1f\n", packet->id, *est_north, *est_east);
     }else {
         printf("Aircraft (ID:%d) not currently in area of operation\n", packet->id);
         //remove plane from list? or return value to decide later?
