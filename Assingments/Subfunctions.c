@@ -16,6 +16,76 @@ struct Node{
     struct Node* next;
 } list;
 
+//main
+int main(void){
+    //Read file test code pre code
+    FILE* fp = fopen("exampl_input_001", "r");   
+    char line[MAX_CHAR_LENGTH];
+    //while loop function to keep program running until user exits
+    while(1){
+        //read current terminal line
+        
+        //Read File for tests code
+        if (fgets(line, sizeof(line), fp) == NULL) {
+            break;
+        }
+
+        //take line input into  reading funtion
+        if (read_line(line) == 1){
+            //close program
+            exit(0);
+        }
+
+    }
+
+
+
+}
+
+
+
+
+
+int read_line(char* line) {
+
+    //ADS-B Packet
+    if (strncmp(line, "#ADS-B:", 7) == 0) {
+        //check list for plane ID, if not found add to list, if found update packet
+        v2parse_adsb_line(line, &list.packet);
+        return 0;
+    }
+    ///Requests  all start with *time:<hour>:<minute>,<request_ID>,<request data 1>,<request data 2>,
+    else if(strncmp(line, "*time:", 6) == 0) { 
+        //tokenize the line.
+        char* token = strtok(line, ",");      // token now = "*time:09:45" (or ":09:25" etc.)
+        token = strtok(NULL, ",");            // token now = "close", "est_pos", "num_contacts", etc.
+        //close program (Example: *time:09:45,close)
+        if(strcmp(token, "close") == 0) {
+            //close entire program
+            return 1;
+        }
+        //Current Position check
+        else if(strcmp(token, "est_pos") == 0) {
+            return 0;
+        }
+        
+        //number of planes within check
+        else if(strcmp(token, "num_contacts") == 0) {
+            return 0;
+        }
+        //seperation check with unique plane
+        else if(strcmp(token, "check_separation") == 0) {
+            return 0;
+        }
+    }
+    else {
+        fprintf(stderr, "Invalid line format\n"); //what the hell does fprintf do? look into!! 
+        return 0;
+    }
+}
+
+
+
 //Parse ADS-B broadcast lines (#ADS-B:6,time:09:02,N:246.8,E:-246.8,alt:6500,head:-37.5,speed:270.0)
 //Update ADSB Packet Function (when planes send new ADSB packets) Done
 //F2 
@@ -25,11 +95,12 @@ void V2parse_adsb_line(const char* line, ADSBPacket* packet) {
     strncpy(buffer, line, sizeof(buffer));
     buffer[MAX_CHAR_LENGTH - 1] = '\0';
 
-    // Check prefix
+    // Check prefix already done in read_line
+    /*
     if (strncmp(buffer, "#ADS-B:", 7) != 0) {
         fprintf(stderr, "Invalid ADS-B line format\n");
         return;
-    }
+    }*/
 
     // Parse plane ID
     packet->id = atoi(buffer + 7);
@@ -41,13 +112,13 @@ void V2parse_adsb_line(const char* line, ADSBPacket* packet) {
         if (strncmp(token, "time:", 5) == 0) {
             int hh, mm;
             sscanf(token + 5, "%d:%d", &hh, &mm);
-            packet->time = hh * 60 + mm;   // convert to minutes
+            packet->time = hh * 3600 + mm * 60;   // convert to seconds since midnight
         }
         else if (strncmp(token, "N:", 2) == 0) {
-            packet->north = atof(token + 2);
+            packet->north = (atof(token + 2))*1000; //convert to meters?
         }
         else if (strncmp(token, "E:", 2) == 0) {
-            packet->east = atof(token + 2);
+            packet->east = (atof(token + 2))*1000; //convert to meters?
         }
         else if (strncmp(token, "alt:", 4) == 0) {
             packet->altitude = atoi(token + 4);
@@ -64,8 +135,8 @@ void V2parse_adsb_line(const char* line, ADSBPacket* packet) {
 }
 
 
-//Read ADS-B Packet
-
+//Read ADS-B Packet un needed function (not used in final code)
+/*
 void read_adsb_packet(FILE* file, ADSBPacket* packet) {
     char line[256];
     while (fgets(line, sizeof(line), file)) {
@@ -76,7 +147,7 @@ void read_adsb_packet(FILE* file, ADSBPacket* packet) {
             break; // Exit after parsing the first valid ADS-B line
         }
     }
-}
+}*/
 
 
 
@@ -196,9 +267,8 @@ int area_check(ADSBPacket* packet) {
 
 //Current 
 void current_velocity(ADSBPacket* packet, float *V_n, float *V_e) {
-    *V_n = packet->speed * cos(packet->heading * M_PI / 180.0);
-    *V_e = packet->speed * sin(packet->heading * M_PI / 180.0);
-
+    *V_n = packet->speed * sin(packet->heading * M_PI / 180.0);
+    *V_e = packet->speed * cos(packet->heading * M_PI / 180.0);
 }
  void future_position(ADSBPacket* packet, float *V_n, float *V_e, double time, double *P_nt, double *P_et) {
     *P_nt = packet->north + (*V_n) * (time - packet->time);
