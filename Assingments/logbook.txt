@@ -180,3 +180,10 @@ Started on the main function and the text input decision tree.
 -cleaned up a some syntax and wording
 -made sep_check and sep_calc funtions
 -know i need an expandable array will add
+
+///DATE: 6/10/2026 9:20 Checkpoint:9\\\
+-got most of sep_check and sep_calc written
+-Found quite a few bugs;(double pointers, picking the largest not earlist intersect time, Cant check or set a floater to NULL, get_plane_id bug)
+-Fixed some of the bugs found, leaving the rest to a later date
+-got the expandable list, and corresponding required sub functions
+-Left in some functionality into intersept_calc, it will return all found time values and the calculated next time value. unsure if needed, left incase the simulation has to also be coded.
