@@ -50,8 +50,7 @@ int read_line(char* line) {
 
     //ADS-B Packet
     if (strncmp(line, "#ADS-B:", 7) == 0) {
-        //check list for plane ID, if not found add to list, if found update packet
-        v2parse_adsb_line(line, &list.packet);
+        void ADSBPacket_function($line);
         return 0;
     }
     ///Requests  all start with *time:<hour>:<minute>,<request_ID>,<request data 1>,<request data 2>,
@@ -84,7 +83,18 @@ int read_line(char* line) {
     }
 }
 
-
+void ADSBPacket_function(char* line) {
+    ADSBPacket packet;
+    V2parse_adsb_line(line, &packet);
+    // Check if the plane is already in the list
+    if (!scan_list(list.next, packet.id)) {
+        // If not, create a new structure and add it to the list
+        New_struct(&packet);
+    } else {
+        // If it exists, update the existing packet (not implemented here)
+        // You would need to find the node and update its packet data
+    }
+}
 
 //Parse ADS-B broadcast lines (#ADS-B:6,time:09:02,N:246.8,E:-246.8,alt:6500,head:-37.5,speed:270.0)
 //Update ADSB Packet Function (when planes send new ADSB packets) Done
@@ -94,13 +104,6 @@ void V2parse_adsb_line(const char* line, ADSBPacket* packet) {
     char buffer[MAX_CHAR_LENGTH];
     strncpy(buffer, line, sizeof(buffer));
     buffer[MAX_CHAR_LENGTH - 1] = '\0';
-
-    // Check prefix already done in read_line
-    /*
-    if (strncmp(buffer, "#ADS-B:", 7) != 0) {
-        fprintf(stderr, "Invalid ADS-B line format\n");
-        return;
-    }*/
 
     // Parse plane ID
     packet->id = atoi(buffer + 7);
@@ -135,22 +138,6 @@ void V2parse_adsb_line(const char* line, ADSBPacket* packet) {
 }
 
 
-//Read ADS-B Packet un needed function (not used in final code)
-/*
-void read_adsb_packet(FILE* file, ADSBPacket* packet) {
-    char line[256];
-    while (fgets(line, sizeof(line), file)) {
-        // Check if the line starts with "#ADS-B:"
-        if (strncmp(line, "#ADS-B:", 7) == 0) {
-            //Parse Function Here:
-            V2parse_adsb_line(line, packet); 
-            break; // Exit after parsing the first valid ADS-B line
-        }
-    }
-}*/
-
-
-
 //Scan Linked List Function
 
 int scan_list(struct Node* head, int id) {
@@ -165,26 +152,7 @@ int scan_list(struct Node* head, int id) {
 }
 //Read Line
 void load_packets(void) {
-    // FILE* fp = fopen("exampl_input_001", "r");
-    // if (fp == NULL) {
-    //     perror("Could not open input file");
-    //     return;
-    // }
 
-    // char line[MAX_CHAR_LENGTH];
-
-    // while (fgets(line, sizeof(line), fp) != NULL) {
-    //     if (strncmp(line, "#ADS-B:", 7) == 0) {
-    //         ADSBPacket packet = {0};
-    //         V2parse_adsb_line(line, &packet);
-    //         New_struct(&packet);
-    //     } else if (line[0] == '*') {
-    //         // Parse request here
-    //     }
-    // }
-
-
-    
     FILE* fp = fopen("exampl_input_001", "r");   // or just use stdin later
     char line[MAX_CHAR_LENGTH];
 
