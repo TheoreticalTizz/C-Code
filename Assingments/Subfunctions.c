@@ -15,6 +15,16 @@ struct Node{
     ADSBPacket packet;
     struct Node* next;
 } list;
+//Predeclarations
+int read_line(char* line);
+void ADSBPacket_function(char* line);
+void V2parse_adsb_line(const char* line, ADSBPacket* packet);
+struct Node* scan_list(struct Node* head, int id);
+void load_packets(void);
+void New_struct(ADSBPacket* packet);
+void remove_plane(struct Node* node);
+void Free_all(struct Node* head);
+void print_list(struct Node* head);
 
 //main
 int main(void){
@@ -50,7 +60,7 @@ int read_line(char* line) {
 
     //ADS-B Packet
     if (strncmp(line, "#ADS-B:", 7) == 0) {
-        void ADSBPacket_function($line);
+        ADSBPacket_function(line);
         return 0;
     }
     ///Requests  all start with *time:<hour>:<minute>,<request_ID>,<request data 1>,<request data 2>,
@@ -76,6 +86,10 @@ int read_line(char* line) {
         else if(strcmp(token, "check_separation") == 0) {
             return 0;
         }
+        else {
+        fprintf(stderr, "Invalid line format\n"); //what the hell does fprintf do? look into!! 
+        return 0;
+    }
     }
     else {
         fprintf(stderr, "Invalid line format\n"); //what the hell does fprintf do? look into!! 
@@ -83,22 +97,28 @@ int read_line(char* line) {
     }
 }
 
+
+
+
+
+
+/*//// @brief Functions to process a ADS-B packet line \\\\*/
+/// @param line 
 void ADSBPacket_function(char* line) {
     ADSBPacket packet;
     V2parse_adsb_line(line, &packet);
     // Check if the plane is already in the list
-    if (!scan_list(list.next, packet.id)) {
-        // If not, create a new structure and add it to the list
+    struct Node* existing = scan_list(list.next, packet.id);
+    if (existing == NULL) {
         New_struct(&packet);
     } else {
-        // If it exists, update the existing packet (not implemented here)
-        // You would need to find the node and update its packet data
+        existing->packet = packet;
     }
 }
 
 //Parse ADS-B broadcast lines (#ADS-B:6,time:09:02,N:246.8,E:-246.8,alt:6500,head:-37.5,speed:270.0)
 //Update ADSB Packet Function (when planes send new ADSB packets) Done
-//F2 
+//V2 
 void V2parse_adsb_line(const char* line, ADSBPacket* packet) {
     // Must copy the line because strtok modifies it
     char buffer[MAX_CHAR_LENGTH];
@@ -138,34 +158,15 @@ void V2parse_adsb_line(const char* line, ADSBPacket* packet) {
 }
 
 
-//Scan Linked List Function
-
-int scan_list(struct Node* head, int id) {
+struct Node* scan_list(struct Node* head, int id) {   // 1. int -> struct Node*
     struct Node* current = head;
     while (current != NULL) {
         if (current->packet.id == id) {
-            return 1; // Found
+            return current;   // 2. return the pointer itself, not 1
         }
         current = current->next;
     }
-    return 0; // Not found
-}
-//Read Line
-void load_packets(void) {
-
-    FILE* fp = fopen("exampl_input_001", "r");   // or just use stdin later
-    char line[MAX_CHAR_LENGTH];
-
-    while (fgets(line, sizeof(line), fp) != NULL) {
-        if (strncmp(line, "#ADS-B:", 7) == 0) {
-            ADSBPacket packet;
-            V2parse_adsb_line(line, &packet);
-            // ...find-or-insert `packet` into your tracked list here...
-        } else if (line[0] == '*') {
-            // ...parse request time/ID, dispatch to close/est_pos/num_contacts/check_separation...
-        }
-    }
-    fclose(fp);  
+    return NULL;   // 3. NULL instead of 0, meaning "not found"
 }
 
 //Create New Plane Structure //Insert at end of list Function
@@ -189,6 +190,11 @@ void New_struct(ADSBPacket* packet) {
         current->next = new_node;
     }
 }
+
+/*------------------------------------------------------------------------------*/
+
+
+
 
 //Free Linked List function (when planes leave the airspace and end of program)
 ///Free singluar
