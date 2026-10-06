@@ -7,6 +7,7 @@
 #define MAX_CHAR_LENGTH 256 
 #define M_PI 3.14159265358979323846
 #define MIN_H_DIST 100000.0 // 100 km in meters
+#define NONE -999999999.0 // Used to indicate no intersection in separation check
 
 //datastructure 
 #include "message.h"
@@ -15,6 +16,22 @@ struct Node{
     ADSBPacket packet;
     struct Node* next;
 } list;
+
+typedef struct {
+    double* times;
+    int count;
+    int capacity;
+} TimeList;
+
+TimeList init_time_list(void) {
+    TimeList list;
+    list.times = NULL;
+    list.count = 0;
+    list.capacity = 0;
+    return list;
+}
+
+
 //Predeclarations
 int read_line(char* line);
 void ADSBPacket_function(char* line);
@@ -292,24 +309,65 @@ void est_pos(ADSBPacket* packet, double current_time, double *est_north, double 
 //Seperation check function
 void sep_check(ADSBPacket* main_packet, double* t_check, double* min_sep) {
     ADSBPacket* current_packet;
-    float first_issue_N, first_issue_E, ISSUE_time, ISSUE_N, ISSUE_E;
+    TimeList time_list = init_time_list();
+    float ISSUE_time, next_ISSUE_time = NONE;
     // Iterate through the linked list to check separation with other planes
     struct Node* current = list.next;
     while (current != NULL) {
-        //expandable 3d list to store all seperation values list((Time, N, E),(Time, N, E), etc....)
+        //expandable list to store all time values.
         current_packet = &current->packet;
-        if (current_packet->id != main_packet->id && abs(main_packet->altitude - current_packet->altitude) > 750) { // Skip the same plane and if they are not within 750m altitude difference
-            sep_calc(&main_packet, &current_packet, &t_check, &min_sep, &ISSUE_N, &ISSUE_E, &ISSUE_time);
+        if (current_packet->id != main_packet->id && abs(main_packet->altitude - current_packet->altitude) < 750) { // Skip the same plane and if they are not within 750m altitude difference
+            sep_calc(&main_packet, &current_packet, &t_check, &min_sep, &ISSUE_time);
+            //insert into list
+            append_time(&time_list, ISSUE_time);
         }
         current = current->next;
     }
     //calculate first seperation issue then print. print: loacation.
-
+    for (int i = 0; i < time_list.count; i++) {
+        if (time_list.times[i] != NONE && time_list.times[i] != NULL) {
+            if (next_ISSUE_time < time_list.times[i] || next_ISSUE_time == NONE) {
+                next_ISSUE_time = time_list.times[i];
+            }
+            // Process the time value
+        }
+    }
+    if (next_ISSUE_time >= 0) {
+        double est_north, est_east;
+        float V_n, V_e;
+        current_velocity(main_packet, &V_n, &V_e);
+        position_time(main_packet, &V_n, &V_e, next_ISSUE_time, &est_north, &est_east);
+        //convert to km from meters
+        est_north /= 1000.0;
+        est_east /= 1000.0;
+        printf("Aircraft (ID:%d): Potential separation issue at time %.2f seconds: Estimated Position: N:%.1f, E:%.1f\n", main_packet->id, next_ISSUE_time, est_north, est_east);
+    } else {
+        printf("Aircraft (ID:%d): No potential separation issues detected.\n", main_packet->id);
+    }
+    free_time_list(&time_list);
 }
 
 
 /*--------------------------------------------*/
 
+
+/*  ///List Functions \\\ */
+void append_time(TimeList* list, double value) {
+    if (list->count == list->capacity) {
+        list->capacity = (list->capacity == 0) ? 4 : list->capacity * 2;  // grow by doubling, not by 1
+        list->times = (double*)realloc(list->times, list->capacity * sizeof(double));
+    }
+    list->times[list->count] = value;
+    list->count++;
+}
+
+void free_time_list(TimeList* list) {
+    free(list->times);   // safe even if times is NULL
+    list->times = NULL;
+    list->count = 0;
+    list->capacity = 0;
+}
+/*--------------------------------------------*/
 
 /*   /// Plane Sub_Sub_Functions \\\ */
 //Current velocity function
@@ -336,7 +394,7 @@ void current_velocity(ADSBPacket* packet, float *V_n, float *V_e) {
 Δve=ve2−ve1
 */
 
-void sep_calc(ADSBPacket* packet1, ADSBPacket* packet2, double* t_check, double* min_sep, float *N_dist, float *E_dist, float *time) {
+void sep_calc(ADSBPacket* packet1, ADSBPacket* packet2, double* t_check, double* min_sep, float *time) {
     
     //current velocity of both planes
     float V_M_n, V_M_e; //main plane
@@ -350,11 +408,23 @@ void sep_calc(ADSBPacket* packet1, ADSBPacket* packet2, double* t_check, double*
     position_time(packet1, &V_M_n, &V_M_e, *t_check, &P_M_n, &P_M_e);
     position_time(packet2, &V_S_n, &V_S_e, *t_check, &P_S_n, &P_S_e);
 
-    //
+    //Delta values
+    float D_V_n = V_S_n - V_M_n;
+    float D_V_e = V_S_e - V_M_e;
+    float D_P_n = P_S_n - P_M_n;
+    float D_P_e = P_S_e - P_M_e;
+    // Calculate intersection points
+    float T_int1, T_int2, t_next;
+    int intersection_count = intercept_calc(&D_V_n, &D_V_e, &D_P_n, &D_P_e, &T_int1, &T_int2, &t_next);
+    if(intersection_count == 0){
+        *time = NONE; //Set it to a really low level to indicate no intersection
+    }
+    else if(intersection_count > 0){
+        *time = t_next;
+    }
 }
 
-
-int function_name(float *D_V_n, float *D_V_e, float *D_P_n, float *D_P_e, float *T_int1, float *T_int2) {
+int intercept_calc(float *D_V_n, float *D_V_e, float *D_P_n, float *D_P_e, float *T_int1, float *T_int2, float *T_next) {
     float a, b, c;
     a = pow(*D_V_n, 2) + pow(*D_V_e, 2);
     b = 2 * (*D_V_n * *D_P_n + *D_V_e * *D_P_e);
@@ -362,14 +432,27 @@ int function_name(float *D_V_n, float *D_V_e, float *D_P_n, float *D_P_e, float 
     if(pow(b, 2) - 4*a*c > 0) {
         *T_int1 = (-b + sqrt(pow(b, 2) - 4*a*c)) / (2*a);
         *T_int2 = (-b - sqrt(pow(b, 2) - 4*a*c)) / (2*a);
+        // Determine the next intersection time in the (positive) future
+        if (*T_int1 > 0 && *T_int2 > 0) {
+            *T_next = fmin(*T_int1, *T_int2);
+        } else if (*T_int1 > 0) {
+            *T_next = *T_int1;
+        } else if (*T_int2 > 0) {
+            *T_next = *T_int2;
+        } else {
+            //T_next will contain the last most recent intersection time.
+            *T_next = fmax(*T_int1, *T_int2);
+        }
         return 2; //two intersection points
     }
     else if(pow(b, 2) - 4*a*c == 0) {
         *T_int1 = *T_int2 = -b / (2*a);
+        *T_next = *T_int1; // Use the single intersection point
         return 1; //one intersection point
     } 
     else {
-        return 0; //no septation issue
+        *T_next = 0; // No intersection, no separation issue
+        return 0; //no separation issue
     }
 }
 
