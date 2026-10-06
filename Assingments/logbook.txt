@@ -160,3 +160,15 @@ Started tackling plane seperation.
 -speration check function
 -intersection position check
 -The function to bring together (function_name {just could think of a good name})
+
+///DATE: 6/10/2026 3:18 Checkpoint:7\\\
+Started on the main function and the text input decision tree.
+-finalised read_line function
+-sorted out the main function loop
+-finalised the read adsbpacket and the update or create new
+-sorted out the *close request
+-started (in progress) the current position function and decision tree
+-fixed up units so that they are consistant for calculations
+-removed unused functions
+-cleaned up code
+-double checked function inputs and outputs

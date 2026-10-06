@@ -19,7 +19,7 @@ struct Node{
 int read_line(char* line);
 void ADSBPacket_function(char* line);
 void V2parse_adsb_line(const char* line, ADSBPacket* packet);
-struct Node* scan_list(struct Node* head, int id);
+struct Node* scan_list(struct Node* head, int* id);
 void load_packets(void);
 void New_struct(ADSBPacket* packet);
 void remove_plane(struct Node* node);
@@ -66,8 +66,13 @@ int read_line(char* line) {
     ///Requests  all start with *time:<hour>:<minute>,<request_ID>,<request data 1>,<request data 2>,
     else if(strncmp(line, "*time:", 6) == 0) { 
         //tokenize the line.
-        char* token = strtok(line, ",");      // token now = "*time:09:45" (or ":09:25" etc.)
-        token = strtok(NULL, ",");            // token now = "close", "est_pos", "num_contacts", etc.
+        char* token = strtok(line, ",");      // token 1: "*time:09:25"
+        int hh, mm;
+        sscanf(token + 6, "%d:%d", &hh, &mm); // saving the time from midnght in seconds
+        int time = hh * 3600 + mm * 60;
+
+        token = strtok(NULL, ",");  //tokenize the request line
+
         //close program (Example: *time:09:45,close)
         if(strcmp(token, "close") == 0) {
             //close entire program
@@ -75,26 +80,13 @@ int read_line(char* line) {
         }
         //Current Position check (Example: *time:<hour>:<minute>,est_pos,<Aircraft_ID>)
         else if(strcmp(token, "est_pos") == 0) {
-            //fetch plane id 
-            int plane_id = atoi(strtok(NULL, ",")); // Get the next token and convert to int
-
-            //fetch plane packet from list
-            struct Node* node = scan_list(list.next, plane_id);
-            if (node == NULL) {
-                printf("Aircraft (ID:%d) not currently in area of operation\n", plane_id);
-                return 0;
-            }
-            ADSBPacket* packet = &node->packet;
-
-            //fetch current time from line
-            char* time_token = strtok(NULL, ",");
-            int current_time = 0;
-            if (time_token != NULL) {
-                int hh, mm;
-                sscanf(time_token, "%d:%d", &hh, &mm);
-                current_time = hh * 3600 + mm * 60;   // convert to seconds since midnight
-            }
-
+            //local scope varibles
+            int plane_id;
+            ADSBPacket plane_packet;
+            //fetch plane id
+            get_plane_id(line, &plane_id, &plane_packet); // Fetch the plane ID from the
+            //Estimate current position
+            est_pos(&plane_packet, time, &plane_packet.north, &plane_packet.east);
             return 0;
         }
         
@@ -104,6 +96,14 @@ int read_line(char* line) {
         }
         //seperation check with unique plane
         else if(strcmp(token, "check_separation") == 0) {
+            int plane_id;
+            ADSBPacket plane_packet;
+            float sep_dist = MIN_H_DIST; // Default minimum separation distance
+            get_plane_id(line, &plane_id, &plane_packet); // Fetch the plane ID
+            if(strtok(NULL, ",") != NULL) {
+                sep_dist = (atof(strtok(NULL, ","))) * 1000; // Get the distance in meters
+            }
+            sep_check(&plane_packet, &time, &sep_dist);
             return 0;
         }
         else {
@@ -119,16 +119,25 @@ int read_line(char* line) {
 
 
 
+int get_plane_id(char*line, int* plane_id, ADSBPacket* packet) {
+    *plane_id = atoi(strtok(NULL, ",")); // Get the next token and convert to int
+
+    //fetch plane packet from list
+    struct Node* node = scan_list(list.next, plane_id);
+    if (node == NULL) {
+        printf("Aircraft (ID:%d) not currently in area of operation\n", *plane_id);
+        return 0;
+    }
+    ADSBPacket* packet = &node->packet;
+}
 
 
-
-/*//// @brief Functions to process a ADS-B packet line \\\\*/
-/// @param line 
+/*//// Functions to process a ADS-B packet line \\\\*/
 void ADSBPacket_function(char* line) {
     ADSBPacket packet;
     V2parse_adsb_line(line, &packet);
     // Check if the plane is already in the list
-    struct Node* existing = scan_list(list.next, packet.id);
+    struct Node* existing = scan_list(list.next, &packet.id);
     if (existing == NULL) {
         New_struct(&packet);
     } else {
@@ -178,10 +187,10 @@ void V2parse_adsb_line(const char* line, ADSBPacket* packet) {
 }
 
 
-struct Node* scan_list(struct Node* head, int id) {   // 1. int -> struct Node*
+struct Node* scan_list(struct Node* head, int* id) {   // 1. int -> struct Node*
     struct Node* current = head;
     while (current != NULL) {
-        if (current->packet.id == id) {
+        if (current->packet.id == *id) {
             return current;   // 2. return the pointer itself, not 1
         }
         current = current->next;
@@ -261,10 +270,10 @@ int area_check_pos(double north, double east) {
 /*    /// Plane Main three functions \\\   */
 
 //Estimate Current position function
-void est_pos(ADSBPacket* packet, double current_time, double* est_north, double* est_east) {
+void est_pos(ADSBPacket* packet, double current_time, double *est_north, double *est_east) {  //est-north and est east are using packets, double up??
     float V_n, V_e;
     current_velocity(packet, &V_n, &V_e);
-    future_position(packet, &V_n, &V_e, current_time, est_north, est_east);
+    position_time(packet, &V_n, &V_e, current_time, est_north, est_east);
     //convert to km from meters
     *est_north /= 1000.0;
     *est_east /= 1000.0;
@@ -281,7 +290,22 @@ void est_pos(ADSBPacket* packet, double current_time, double* est_north, double*
 
 
 //Seperation check function
+void sep_check(ADSBPacket* main_packet, double* t_check, double* min_sep) {
+    ADSBPacket* current_packet;
+    float first_issue_N, first_issue_E, ISSUE_time, ISSUE_N, ISSUE_E;
+    // Iterate through the linked list to check separation with other planes
+    struct Node* current = list.next;
+    while (current != NULL) {
+        //expandable 3d list to store all seperation values list((Time, N, E),(Time, N, E), etc....)
+        current_packet = &current->packet;
+        if (current_packet->id != main_packet->id && abs(main_packet->altitude - current_packet->altitude) > 750) { // Skip the same plane and if they are not within 750m altitude difference
+            sep_calc(&main_packet, &current_packet, &t_check, &min_sep, &ISSUE_N, &ISSUE_E, &ISSUE_time);
+        }
+        current = current->next;
+    }
+    //calculate first seperation issue then print. print: loacation.
 
+}
 
 
 /*--------------------------------------------*/
@@ -295,7 +319,7 @@ void current_velocity(ADSBPacket* packet, float *V_n, float *V_e) {
     *V_n = packet->speed * sin(packet->heading * M_PI / 180.0);
     *V_e = packet->speed * cos(packet->heading * M_PI / 180.0);
 }
- void future_position(ADSBPacket* packet, float *V_n, float *V_e, double time, double *P_nt, double *P_et) {
+ void position_time(ADSBPacket* packet, float *V_n, float *V_e, double time, double *P_nt, double *P_et) {
     *P_nt = packet->north + (*V_n) * (time - packet->time);
     *P_et = packet->east + (*V_e) * (time - packet->time);
  }
@@ -312,16 +336,21 @@ void current_velocity(ADSBPacket* packet, float *V_n, float *V_e) {
 Δve=ve2−ve1
 */
 
-void separation_check(ADSBPacket* packet1, ADSBPacket* packet2, double time) {
-    float V_n1, V_e1, V_n2, V_e2;
-    current_velocity(packet1, &V_n1, &V_e1);
-    current_velocity(packet2, &V_n2, &V_e2);
+void sep_calc(ADSBPacket* packet1, ADSBPacket* packet2, double* t_check, double* min_sep, float *N_dist, float *E_dist, float *time) {
+    
+    //current velocity of both planes
+    float V_M_n, V_M_e; //main plane
+    float V_S_n, V_S_e; //current plane being checked against
+    current_velocity(packet1, &V_M_n, &V_M_e);
+    current_velocity(packet2, &V_S_n, &V_S_e);
 
-    double P_n1t, P_e1t, P_n2t, P_e2t;
-    future_position(packet1, &V_n1, &V_e1, time, &P_n1t, &P_e1t);
-    future_position(packet2, &V_n2, &V_e2, time, &P_n2t, &P_e2t);
+    //current position of both planes
+    double P_M_n, P_M_e; //main plane
+    double P_S_n, P_S_e; //current plane being checked against
+    position_time(packet1, &V_M_n, &V_M_e, *t_check, &P_M_n, &P_M_e);
+    position_time(packet2, &V_S_n, &V_S_e, *t_check, &P_S_n, &P_S_e);
 
-
+    //
 }
 
 
