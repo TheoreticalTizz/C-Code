@@ -42,11 +42,20 @@ int read_line(char* line);
 void ADSBPacket_function(char* line);
 void V2parse_adsb_line(const char* line, ADSBPacket* packet);
 struct Node* scan_list(struct Node* head, int* id);
-void load_packets(void);
 void New_struct(ADSBPacket* packet);
-void remove_plane(struct Node* node);
-void Free_all(struct Node* head);
-void print_list(struct Node* head);
+int get_plane_id(int* plane_id, ADSBPacket* packet);
+void est_pos(ADSBPacket* packet, double current_time, double* est_north, double* est_east);
+void sep_check(ADSBPacket* main_packet, double* t_check, double* min_sep);
+void current_velocity(ADSBPacket* packet, double* V_n, double* V_e);
+void position_time(ADSBPacket* packet, double* V_n, double* V_e, double time, double* P_nt, double* P_et);
+void sep_calc(ADSBPacket* packet1, ADSBPacket* packet2, double* t_check, double* min_sep, double* time);
+void append_time(TimeList* list, double value);
+void free_time_list(TimeList* list);
+int intercept_calc(double* D_V_n, double* D_V_e, double* D_P_n, double* D_P_e, double* T_int1, double* T_int2, double* T_next, double *min_h_dist);
+void intersection_pos(double *D_V_n, double *D_V_e, double *T_int, double *P_n_T_check, double *P_e_T_check, double *P_n, double *P_e);
+int area_check_pos(double north, double east);
+int area_check_packet(ADSBPacket* packet);
+int Sep_Reqest_check(char* line, double* T_check, int* A_ID, double* min_sep);
 
 //main
 int main(void){
@@ -54,7 +63,7 @@ int main(void){
     char line[MAX_CHAR_LENGTH];
     while(1){
         //Read File for tests code
-        if (fgets(line, sizeof(line), fp) == NULL) {
+        if (fgets(line, sizeof(line), stdin) == NULL) {
             break;
         }
 
@@ -75,6 +84,7 @@ int main(void){
 
 
 int read_line(char* line) {
+    line[strcspn(line, "\r\n")] = '\0';
 
     //ADS-B Packet
     if (strncmp(line, "#ADS-B:", 7) == 0) {
@@ -102,7 +112,9 @@ int read_line(char* line) {
             int plane_id;
             ADSBPacket plane_packet;
             //fetch plane id
-            get_plane_id(line, &plane_id, &plane_packet); // Fetch the plane ID from the
+            if (!get_plane_id(&plane_id, &plane_packet)) {
+                return 0;
+            }
             //Estimate current position
             est_pos(&plane_packet, time, &plane_packet.north, &plane_packet.east);
             return 0;
@@ -116,12 +128,22 @@ int read_line(char* line) {
         else if(strcmp(token, "check_separation") == 0) {
             int plane_id;
             ADSBPacket plane_packet;
-            float sep_dist = MIN_H_DIST; // Default minimum separation distance
-            get_plane_id(line, &plane_id, &plane_packet); // Fetch the plane ID
-            if(strtok(NULL, ",") != NULL) {
-                sep_dist = (atof(strtok(NULL, ","))) * KM_TO_M; // Get the distance in meters
+            double sep_dist = MIN_H_DIST; // Default minimum separation distance
+            if (!get_plane_id(&plane_id, &plane_packet)) {
+                return 0;
             }
-            sep_check(&plane_packet, &time, &sep_dist);
+            char* distance_token = strtok(NULL, ",");
+            if (distance_token != NULL) {
+                char* end;
+                double distance_km = strtod(distance_token, &end);
+                if (end == distance_token || *end != '\0' || distance_km <= 0.0 || !isfinite(distance_km)) {
+                    fprintf(stderr, "Minimum separation distance must be a positive number in kilometers\n");
+                    return 0;
+                }
+                sep_dist = distance_km * KM_TO_M;
+            }
+            double check_time = time;
+            sep_check(&plane_packet, &check_time, &sep_dist);
             return 0;
         }
         else {
@@ -137,7 +159,7 @@ int read_line(char* line) {
 
 
 
-int get_plane_id(char*line, int* plane_id, ADSBPacket* packet) {
+int get_plane_id(int* plane_id, ADSBPacket* packet) {
     *plane_id = atoi(strtok(NULL, ",")); // Get the next token and convert to int
 
     //fetch plane packet from list
@@ -146,7 +168,8 @@ int get_plane_id(char*line, int* plane_id, ADSBPacket* packet) {
         printf("Aircraft (ID:%d) not currently in area of operation\n", *plane_id);
         return 0;
     }
-    ADSBPacket* packet = &node->packet;
+    *packet = node->packet; // Copy the packet data to the provided pointer
+    return 1;
 }
 
 
@@ -289,7 +312,7 @@ int area_check_pos(double north, double east) {
 
 //Estimate Current position function
 void est_pos(ADSBPacket* packet, double current_time, double *est_north, double *est_east) {  //est-north and est east are using packets, double up??
-    float V_n, V_e;
+    double V_n, V_e;
     current_velocity(packet, &V_n, &V_e);
     position_time(packet, &V_n, &V_e, current_time, est_north, est_east);
     //convert to km from meters
@@ -311,7 +334,7 @@ void est_pos(ADSBPacket* packet, double current_time, double *est_north, double 
 void sep_check(ADSBPacket* main_packet, double* t_check, double* min_sep) {
     ADSBPacket* current_packet;
     TimeList time_list = init_time_list();
-    float ISSUE_time, next_ISSUE_time = NONE;
+    double ISSUE_time, next_ISSUE_time = NONE;
     // Iterate through the linked list to check separation with other planes
     struct Node* current = list.next;
     while (current != NULL) {
@@ -335,9 +358,10 @@ void sep_check(ADSBPacket* main_packet, double* t_check, double* min_sep) {
     }
     if (next_ISSUE_time >= 0) {
         double est_north, est_east;
-        float V_n, V_e;
+        double V_n, V_e;
         current_velocity(main_packet, &V_n, &V_e);
-        position_time(main_packet, &V_n, &V_e, next_ISSUE_time, &est_north, &est_east);
+        intersection_pos(&V_n, &V_e, &next_ISSUE_time, &main_packet->north, &main_packet->east, &est_north, &est_east);
+     
         //convert to km from meters
         est_north /= KM_TO_M;
         est_east /= KM_TO_M;
@@ -374,11 +398,11 @@ void free_time_list(TimeList* list) {
 //Current velocity function
 
 //Current 
-void current_velocity(ADSBPacket* packet, float *V_n, float *V_e) {
+void current_velocity(ADSBPacket* packet, double *V_n, double *V_e) {
     *V_n = packet->speed * sin(packet->heading * M_PI / DEGREE);
     *V_e = packet->speed * cos(packet->heading * M_PI / DEGREE);
 }
- void position_time(ADSBPacket* packet, float *V_n, float *V_e, double time, double *P_nt, double *P_et) {
+ void position_time(ADSBPacket* packet, double *V_n, double *V_e, double time, double *P_nt, double *P_et) {
     *P_nt = packet->north + (*V_n) * (time - packet->time);
     *P_et = packet->east + (*V_e) * (time - packet->time);
  }
@@ -395,11 +419,11 @@ void current_velocity(ADSBPacket* packet, float *V_n, float *V_e) {
 Δve=ve2−ve1
 */
 
-void sep_calc(ADSBPacket* packet1, ADSBPacket* packet2, double* t_check, double* min_sep, float *time) {
+void sep_calc(ADSBPacket* packet1, ADSBPacket* packet2, double* t_check, double* min_sep, double *time) {
     
     //current velocity of both planes
-    float V_M_n, V_M_e; //main plane
-    float V_S_n, V_S_e; //current plane being checked against
+    double V_M_n, V_M_e; //main plane
+    double V_S_n, V_S_e; //current plane being checked against
     current_velocity(packet1, &V_M_n, &V_M_e);
     current_velocity(packet2, &V_S_n, &V_S_e);
 
@@ -410,13 +434,13 @@ void sep_calc(ADSBPacket* packet1, ADSBPacket* packet2, double* t_check, double*
     position_time(packet2, &V_S_n, &V_S_e, *t_check, &P_S_n, &P_S_e);
 
     //Delta values
-    float D_V_n = V_S_n - V_M_n;
-    float D_V_e = V_S_e - V_M_e;
-    float D_P_n = P_S_n - P_M_n;
-    float D_P_e = P_S_e - P_M_e;
+    double D_V_n = V_S_n - V_M_n;
+    double D_V_e = V_S_e - V_M_e;
+    double D_P_n = P_S_n - P_M_n;
+    double D_P_e = P_S_e - P_M_e;
     // Calculate intersection points
-    float T_int1, T_int2, t_next;
-    int intersection_count = intercept_calc(&D_V_n, &D_V_e, &D_P_n, &D_P_e, &T_int1, &T_int2, &t_next);
+    double T_int1, T_int2, t_next;
+    int intersection_count = intercept_calc(&D_V_n, &D_V_e, &D_P_n, &D_P_e, &T_int1, &T_int2, &t_next, min_sep);
     if(intersection_count == 0){
         *time = NONE; //Set it to a really low level to indicate no intersection
     }
@@ -425,15 +449,16 @@ void sep_calc(ADSBPacket* packet1, ADSBPacket* packet2, double* t_check, double*
     }
 }
 
-int intercept_calc(float *D_V_n, float *D_V_e, float *D_P_n, float *D_P_e, float *T_int1, float *T_int2, float *T_next) {
-    float a, b, c;
+int intercept_calc(double *D_V_n, double *D_V_e, double *D_P_n, double *D_P_e, double *T_int1, double *T_int2, double *T_next, double *min_h_dist) {
+    double a, b, c;
     //a*(Δtint)² + bΔtint + c = 0
     a = pow(*D_V_n, 2) + pow(*D_V_e, 2);
     b = 2 * (*D_V_n * *D_P_n + *D_V_e * *D_P_e);
-    c = pow(*D_P_n, 2) + pow(*D_P_e, 2) - pow(MIN_H_DIST, 2); // 100 km horizontal separation
-    if(pow(b, 2) - 4*a*c > 0) {
-        *T_int1 = (-b + sqrt(pow(b, 2) - 4*a*c)) / (2*a);
-        *T_int2 = (-b - sqrt(pow(b, 2) - 4*a*c)) / (2*a);
+    c = pow(*D_P_n, 2) + pow(*D_P_e, 2) - pow(*min_h_dist, 2);
+    double discriminant = pow(b, 2) - 4 * a * c;
+    if(discriminant > 0) {
+        *T_int1 = (-b + sqrt(discriminant)) / (2 * a);
+        *T_int2 = (-b - sqrt(discriminant)) / (2 * a);
         // Determine the next intersection time in the (positive) future
         if (*T_int1 > 0 && *T_int2 > 0) {
             *T_next = fmin(*T_int1, *T_int2);
@@ -447,7 +472,7 @@ int intercept_calc(float *D_V_n, float *D_V_e, float *D_P_n, float *D_P_e, float
         }
         return 2; //two intersection points
     }
-    else if(pow(b, 2) - 4*a*c == 0) {
+    else if(discriminant == 0) {
         *T_int1 = *T_int2 = -b / (2*a);
         *T_next = *T_int1; // Use the single intersection point
         return 1; //one intersection point
@@ -458,16 +483,16 @@ int intercept_calc(float *D_V_n, float *D_V_e, float *D_P_n, float *D_P_e, float
     }
 }
 
-void intersection_pos(float *D_V_n, float *D_V_e, float *D_P_n, float *D_P_e, float *T_int1, float *T_int2, double *P_n_T_check, double *P_e_T_check) {
-    *P_n_T_check = *P_n_T_check + *D_V_n * *T_int1;
-    *P_e_T_check = *P_e_T_check + *D_V_e * *T_int1;
+void intersection_pos(double *D_V_n, double *D_V_e, double *T_int, double *P_n_T_check, double *P_e_T_check, double *P_n, double *P_e) {
+    *P_n = *P_n_T_check + *D_V_n * *T_int;
+    *P_e = *P_e_T_check + *D_V_e * *T_int;
 }
 
 //Seperation Request Check [*time:<hour>:<minute>,check_separation,<Aircraft_ID>,<minimum_sep_distance>]
-int Sep_Reqest_check(char *line, float *T_check, int *A_ID, float *min_sep) {
+int Sep_Reqest_check(char *line, double *T_check, int *A_ID, double *min_sep) {
     // Parse the line to extract time, aircraft ID, and minimum separation distance
     if(strstr(line, "check_separation")) {
-        sscanf(line, "*time:%f,check_separation,%d,%f", T_check, A_ID, min_sep);
+        sscanf(line, "*time:%lf,check_separation,%d,%lf", T_check, A_ID, min_sep);
         return 1; // Successfully parsed
     }
     return 0; // Failed to parse not asking for seperation check
