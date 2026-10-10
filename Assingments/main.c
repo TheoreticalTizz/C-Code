@@ -316,29 +316,14 @@ int area_check_packet(ADSBPacket* packet) {
     double radius_squared = AREA_RADIUS * AREA_RADIUS * (KM_TO_M * KM_TO_M); // AREA_RADIUS km radius squared in meters
     return distance_squared <= radius_squared;
 }
-int area_check_pos(double* north, double* east, ADSBPacket* packet, int print_out = TRUE) {
+int area_check_pos(double* north, double* east, ADSBPacket* packet, int print_out) {
     double distance_squared = *north * *north + *east * *east;
-    double radius_squared = AREA_RADIUS * AREA_RADIUS * (KM_TO_M * KM_TO_M); // AREA_RADIUS km radius squared in meters
+    double radius_squared = AREA_RADIUS * AREA_RADIUS * (KM_TO_M * KM_TO_M);
     int Y_N = distance_squared <= radius_squared;
-    if(!Y_N){//if plane is outside of area of operation, remove from list
+    if (!Y_N) {
         if (print_out) {
             printf("Aircraft (ID:%d) not currently in area of operation\n", packet->id);
         }
-        //remove plane from list? or return value to decide later?
-        struct Node* node = scan_list(list.next, &packet->id);
-        if (node != NULL) {
-            remove_plane(node);
-        }
-    }
-    return Y_N;
-}
-
-int area_check_pos_silent(double* north, double* east, ADSBPacket* packet) {
-    double distance_squared = *north * *north + *east * *east;
-    double radius_squared = AREA_RADIUS * AREA_RADIUS * (KM_TO_M * KM_TO_M); // AREA_RADIUS km radius squared in meters
-    int Y_N = distance_squared <= radius_squared;
-    if(!Y_N){//if plane is outside of area of operation, remove from list
-        //remove plane from list? or return value to decide later?
         struct Node* node = scan_list(list.next, &packet->id);
         if (node != NULL) {
             remove_plane(node);
@@ -357,7 +342,7 @@ void est_pos(ADSBPacket* packet, double current_time, double *est_north, double 
     //convert to km from meters
     *est_north /= KM_TO_M;
     *est_east /= KM_TO_M;
-    if (area_check_pos(est_north, est_east, packet)) {
+    if (area_check_pos(est_north, est_east, packet, TRUE)) {
         printf("Aircraft (ID:%d): Estimated Position: N:%.1f,E:%.1f\n", packet->id, *est_north, *est_east);
     }
 }
@@ -374,7 +359,7 @@ void num_contacts(struct Node* head, double* current_time) {
         current_velocity(packet, &V_n, &V_e);
         double P_n, P_e;
         position_time(packet, &V_n, &V_e, *current_time, &P_n, &P_e);
-        if (area_check_pos(&P_n, &P_e, packet, print_out = FALSE)) {
+        if (area_check_pos(&P_n, &P_e, packet, FALSE)) {
             count++;
         }
         current = next_node; 
@@ -389,7 +374,7 @@ void sep_check(ADSBPacket* main_packet, double* t_check, double* min_sep) {
     double P_n, P_e;
     current_velocity(main_packet, &V_n, &V_e);
     position_time(main_packet, &V_n, &V_e, *t_check, &P_n, &P_e);
-    if(!area_check_pos(&P_n, &P_e, main_packet)) {
+    if(!area_check_pos(&P_n, &P_e, main_packet, TRUE)) {
         return; // Plane is not in the area of operation, no need to check separation
     }
     ADSBPacket* current_packet;
