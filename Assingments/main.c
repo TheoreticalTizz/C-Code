@@ -53,9 +53,6 @@ int main(void){
     //while loop function to keep program running until user exits
     char line[MAX_CHAR_LENGTH];
     while(1){
-        //read current terminal line
-        
-        line = fgets(line, sizeof(line), stdin);
         //Read File for tests code
         if (fgets(line, sizeof(line), fp) == NULL) {
             break;
