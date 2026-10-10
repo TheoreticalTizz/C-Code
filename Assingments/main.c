@@ -101,7 +101,7 @@ int read_line(char* line) {
         char* token = strtok(line, ",");      // token 1: "*time:09:25"
         int hh, mm;
         sscanf(token + 6, "%d:%d", &hh, &mm); // saving the time from midnght in seconds
-        int time = hh * HOUR_TO_SEC + mm * MIN_TO_SEC;
+        double check_time = hh * HOUR_TO_SEC + mm * MIN_TO_SEC;
 
         token = strtok(NULL, ",");  //tokenize the request line
 
@@ -120,14 +120,14 @@ int read_line(char* line) {
                 return 0;
             }
             //Estimate current position
-            est_pos(&plane_packet, time, &plane_packet.north, &plane_packet.east);
+            est_pos(&plane_packet, check_time, &plane_packet.north, &plane_packet.east);
             return 0;
         }
         
         //number of planes within check
         else if(strcmp(token, "num_contacts") == 0) {
-            list.next = list.next; // Reset the list pointer to the head of the list
-            num_contacts(list.next, &time);
+            
+            num_contacts(list.next, &check_time);
             return 0;
         }
         //seperation check with unique plane
@@ -148,7 +148,6 @@ int read_line(char* line) {
                 }
                 sep_dist = distance_km * KM_TO_M;
             }
-            double check_time = time;
             sep_check(&plane_packet, &check_time, &sep_dist);
             return 0;
         }
