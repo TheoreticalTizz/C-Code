@@ -8,6 +8,11 @@
 #define M_PI 3.14159265358979323846
 #define MIN_H_DIST 100000.0 // 100 km in meters
 #define NONE -999999999.0 // Used to indicate no intersection in separation check
+#define KM_TO_M 1000.0 // Conversion factor from kilometers to meters
+#define DEGREE 180.0 // Conversion factor for degrees to radians
+#define MIN_TO_SEC 60.0 // Conversion factor from minutes to seconds
+#define HOUR_TO_SEC 3600.0 // Conversion factor from hours to seconds
+#define AREA_RADIUS 350.0 // Area of operation radius in kilometers
 
 //datastructure 
 #include "message.h"
@@ -45,13 +50,12 @@ void print_list(struct Node* head);
 
 //main
 int main(void){
-    //Read file test code pre code
-    FILE* fp = fopen("exampl_input_001", "r");   
-    char line[MAX_CHAR_LENGTH];
     //while loop function to keep program running until user exits
+    char line[MAX_CHAR_LENGTH];
     while(1){
         //read current terminal line
         
+        line = fgets(line, sizeof(line), stdin);
         //Read File for tests code
         if (fgets(line, sizeof(line), fp) == NULL) {
             break;
@@ -86,7 +90,7 @@ int read_line(char* line) {
         char* token = strtok(line, ",");      // token 1: "*time:09:25"
         int hh, mm;
         sscanf(token + 6, "%d:%d", &hh, &mm); // saving the time from midnght in seconds
-        int time = hh * 3600 + mm * 60;
+        int time = hh * HOUR_TO_SEC + mm * MIN_TO_SEC;
 
         token = strtok(NULL, ",");  //tokenize the request line
 
@@ -118,7 +122,7 @@ int read_line(char* line) {
             float sep_dist = MIN_H_DIST; // Default minimum separation distance
             get_plane_id(line, &plane_id, &plane_packet); // Fetch the plane ID
             if(strtok(NULL, ",") != NULL) {
-                sep_dist = (atof(strtok(NULL, ","))) * 1000; // Get the distance in meters
+                sep_dist = (atof(strtok(NULL, ","))) * KM_TO_M; // Get the distance in meters
             }
             sep_check(&plane_packet, &time, &sep_dist);
             return 0;
@@ -181,13 +185,13 @@ void V2parse_adsb_line(const char* line, ADSBPacket* packet) {
         if (strncmp(token, "time:", 5) == 0) {
             int hh, mm;
             sscanf(token + 5, "%d:%d", &hh, &mm);
-            packet->time = hh * 3600 + mm * 60;   // convert to seconds since midnight
+            packet->time = hh * HOUR_TO_SEC + mm * MIN_TO_SEC;   // convert to seconds since midnight
         }
         else if (strncmp(token, "N:", 2) == 0) {
-            packet->north = (atof(token + 2))*1000; //convert to meters?
+            packet->north = (atof(token + 2)) * KM_TO_M; //convert to meters?
         }
         else if (strncmp(token, "E:", 2) == 0) {
-            packet->east = (atof(token + 2))*1000; //convert to meters?
+            packet->east = (atof(token + 2)) * KM_TO_M; //convert to meters?
         }
         else if (strncmp(token, "alt:", 4) == 0) {
             packet->altitude = atoi(token + 4);
@@ -275,15 +279,15 @@ void print_list(struct Node* head) {
 //check if plane is within area of operation (350km radius)
 int area_check_packet(ADSBPacket* packet) {
     double distance_squared = packet->north * packet->north + packet->east * packet->east;
-    double radius_squared = 350.0 * 350.0 * (1000000); // 350 km radius squared in meters
+    double radius_squared = AREA_RADIUS * AREA_RADIUS * (KM_TO_M * KM_TO_M); // AREA_RADIUS km radius squared in meters
     return distance_squared <= radius_squared;
 }
 int area_check_pos(double north, double east) {
     double distance_squared = north * north + east * east;
-    double radius_squared = 350.0 * 350.0 * (1000000); // 350 km radius squared in meters
+    double radius_squared = AREA_RADIUS * AREA_RADIUS * (KM_TO_M * KM_TO_M); // AREA_RADIUS km radius squared in meters
     return distance_squared <= radius_squared;
 }
-
+//define the 350 constant
 /*    /// Plane Main three functions \\\   */
 
 //Estimate Current position function
@@ -292,8 +296,8 @@ void est_pos(ADSBPacket* packet, double current_time, double *est_north, double 
     current_velocity(packet, &V_n, &V_e);
     position_time(packet, &V_n, &V_e, current_time, est_north, est_east);
     //convert to km from meters
-    *est_north /= 1000.0;
-    *est_east /= 1000.0;
+    *est_north /= KM_TO_M;
+    *est_east /= KM_TO_M;
     if (area_check_pos(*est_north, *est_east)) {
         printf("Aircraft (ID:%d): Estimated Position: N:%.1f, E:%.1f\n", packet->id, *est_north, *est_east);
     }else {
@@ -317,7 +321,7 @@ void sep_check(ADSBPacket* main_packet, double* t_check, double* min_sep) {
         //expandable list to store all time values.
         current_packet = &current->packet;
         if (current_packet->id != main_packet->id && abs(main_packet->altitude - current_packet->altitude) < 750) { // Skip the same plane and if they are not within 750m altitude difference
-            sep_calc(&main_packet, &current_packet, &t_check, &min_sep, &ISSUE_time);
+            sep_calc(main_packet, current_packet, t_check, min_sep, &ISSUE_time);
             //insert into list
             append_time(&time_list, ISSUE_time);
         }
@@ -338,8 +342,8 @@ void sep_check(ADSBPacket* main_packet, double* t_check, double* min_sep) {
         current_velocity(main_packet, &V_n, &V_e);
         position_time(main_packet, &V_n, &V_e, next_ISSUE_time, &est_north, &est_east);
         //convert to km from meters
-        est_north /= 1000.0;
-        est_east /= 1000.0;
+        est_north /= KM_TO_M;
+        est_east /= KM_TO_M;
         printf("Aircraft (ID:%d): Potential separation issue at time %.2f seconds: Estimated Position: N:%.1f, E:%.1f\n", main_packet->id, next_ISSUE_time, est_north, est_east);
     } else {
         printf("Aircraft (ID:%d): No potential separation issues detected.\n", main_packet->id);
@@ -374,8 +378,8 @@ void free_time_list(TimeList* list) {
 
 //Current 
 void current_velocity(ADSBPacket* packet, float *V_n, float *V_e) {
-    *V_n = packet->speed * sin(packet->heading * M_PI / 180.0);
-    *V_e = packet->speed * cos(packet->heading * M_PI / 180.0);
+    *V_n = packet->speed * sin(packet->heading * M_PI / DEGREE);
+    *V_e = packet->speed * cos(packet->heading * M_PI / DEGREE);
 }
  void position_time(ADSBPacket* packet, float *V_n, float *V_e, double time, double *P_nt, double *P_et) {
     *P_nt = packet->north + (*V_n) * (time - packet->time);
@@ -426,6 +430,7 @@ void sep_calc(ADSBPacket* packet1, ADSBPacket* packet2, double* t_check, double*
 
 int intercept_calc(float *D_V_n, float *D_V_e, float *D_P_n, float *D_P_e, float *T_int1, float *T_int2, float *T_next) {
     float a, b, c;
+    //a*(Δtint)² + bΔtint + c = 0
     a = pow(*D_V_n, 2) + pow(*D_V_e, 2);
     b = 2 * (*D_V_n * *D_P_n + *D_V_e * *D_P_e);
     c = pow(*D_P_n, 2) + pow(*D_P_e, 2) - pow(MIN_H_DIST, 2); // 100 km horizontal separation
@@ -451,7 +456,7 @@ int intercept_calc(float *D_V_n, float *D_V_e, float *D_P_n, float *D_P_e, float
         return 1; //one intersection point
     } 
     else {
-        *T_next = 0; // No intersection, no separation issue
+        *T_next = NONE; // No intersection, no separation issue
         return 0; //no separation issue
     }
 }
