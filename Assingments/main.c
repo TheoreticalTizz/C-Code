@@ -53,7 +53,7 @@ void append_time(TimeList* list, double value);
 void free_time_list(TimeList* list);
 int intercept_calc(double* D_V_n, double* D_V_e, double* D_P_n, double* D_P_e, double* T_int1, double* T_int2, double* T_next, double *min_h_dist);
 void intersection_pos(double *D_V_n, double *D_V_e, double *T_int, double *P_n_T_check, double *P_e_T_check, double *P_n, double *P_e);
-int area_check_pos(double north, double east);
+int area_check_pos(double* north, double* east, ADSBPacket* packet);
 int area_check_packet(ADSBPacket* packet);
 int Sep_Reqest_check(char* line, double* T_check, int* A_ID, double* min_sep);
 
@@ -70,6 +70,8 @@ int main(void){
         //take line input into  reading funtion
         if (read_line(line) == 1){
             //close program
+            printf("Closing\n");
+            Free_all(list.next);
             exit(0);
         }
 
@@ -166,7 +168,7 @@ int get_plane_id(int* plane_id, ADSBPacket* packet) {
     struct Node* node = scan_list(list.next, plane_id);
     if (node == NULL) {
         printf("Aircraft (ID:%d) not currently in area of operation\n", *plane_id);
-        return 0;
+        return 0;// Plane not found
     }
     *packet = node->packet; // Copy the packet data to the provided pointer
     return 1;
@@ -228,7 +230,7 @@ void V2parse_adsb_line(const char* line, ADSBPacket* packet) {
 }
 
 
-struct Node* scan_list(struct Node* head, int* id) {   // 1. int -> struct Node*
+struct Node* scan_list(struct Node* head, int* id) {   
     struct Node* current = head;
     while (current != NULL) {
         if (current->packet.id == *id) {
@@ -268,9 +270,19 @@ void New_struct(ADSBPacket* packet) {
 
 //Free Linked List function (when planes leave the airspace and end of program)
 ///Free singluar
-void remove_plane(struct Node* node) {
-    if (node != NULL) {
-        free(node);
+void remove_plane(struct Node* target_node) {
+    struct Node* prev = &list;      // start "previous" at the sentinel itself
+    struct Node* current = list.next;
+
+    while (current != NULL) {
+        if (current == target_node) {
+            prev->next = current->next;   // relink — works identically whether
+                                        // prev is the sentinel or a real node
+            free(current);
+            return;
+        }
+        prev = current;
+        current = current->next;
     }
 }
 ///Free All
@@ -302,12 +314,35 @@ int area_check_packet(ADSBPacket* packet) {
     double radius_squared = AREA_RADIUS * AREA_RADIUS * (KM_TO_M * KM_TO_M); // AREA_RADIUS km radius squared in meters
     return distance_squared <= radius_squared;
 }
-int area_check_pos(double north, double east) {
-    double distance_squared = north * north + east * east;
+int area_check_pos(double* north, double* east, ADSBPacket* packet) {
+    double distance_squared = *north * *north + *east * *east;
     double radius_squared = AREA_RADIUS * AREA_RADIUS * (KM_TO_M * KM_TO_M); // AREA_RADIUS km radius squared in meters
-    return distance_squared <= radius_squared;
+    int Y_N = distance_squared <= radius_squared;
+    if(!Y_N){//if plane is outside of area of operation, remove from list
+        printf("Aircraft (ID:%d) not currently in area of operation\n", packet->id);
+        //remove plane from list? or return value to decide later?
+        struct Node* node = scan_list(list.next, &packet->id);
+        if (node != NULL) {
+            remove_plane(node);
+        }
+    }
+    return Y_N;
 }
-//define the 350 constant
+
+int area_check_pos_silent(double* north, double* east, ADSBPacket* packet) {
+    double distance_squared = *north * *north + *east * *east;
+    double radius_squared = AREA_RADIUS * AREA_RADIUS * (KM_TO_M * KM_TO_M); // AREA_RADIUS km radius squared in meters
+    int Y_N = distance_squared <= radius_squared;
+    if(!Y_N){//if plane is outside of area of operation, remove from list
+        //remove plane from list? or return value to decide later?
+        struct Node* node = scan_list(list.next, &packet->id);
+        if (node != NULL) {
+            remove_plane(node);
+        }
+    }
+    return Y_N;
+}
+
 /*    /// Plane Main three functions \\\   */
 
 //Estimate Current position function
@@ -318,20 +353,42 @@ void est_pos(ADSBPacket* packet, double current_time, double *est_north, double 
     //convert to km from meters
     *est_north /= KM_TO_M;
     *est_east /= KM_TO_M;
-    if (area_check_pos(*est_north, *est_east)) {
-        printf("Aircraft (ID:%d): Estimated Position: N:%.1f, E:%.1f\n", packet->id, *est_north, *est_east);
-    }else {
-        printf("Aircraft (ID:%d) not currently in area of operation\n", packet->id);
-        //remove plane from list? or return value to decide later?
+    if (area_check_pos(est_north, est_east, packet)) {
+        printf("Aircraft (ID:%d): Estimated Position: N:%.1f,E:%.1f\n", packet->id, *est_north, *est_east);
     }
-
 }
 
 //Number of planes within area of Plane function
-
+void num_contacts(struct Node* head, double* current_time) {
+    int count = 0;
+    struct Node* current = head;
+    ADSBPacket* packet;
+    while (current != NULL) {
+        struct Node* next_node = current->next;
+        packet = &current->packet;
+        //get velocity and position of plane
+        double V_n, V_e;
+        current_velocity(packet, &V_n, &V_e);
+        double P_n, P_e;
+        position_time(packet, &V_n, &V_e, *current_time, &P_n, &P_e);
+        //check if plane is within area of operation and remove, no printing
+        if (area_check_pos_silent(&P_n, &P_e, packet)) {
+            //if in area of operation, increment count
+            count++;
+        }
+        
+    }
+    printf("Number of planes within area of operation: %d\n", count);
+}
 
 //Seperation check function
 void sep_check(ADSBPacket* main_packet, double* t_check, double* min_sep) {
+    //velocity and position of main plane
+    current_velocity(main_packet, &main_packet->heading, &main_packet->speed);
+    position_time(main_packet, &main_packet->heading, &main_packet->speed, *t_check, &main_packet->north, &main_packet->east);
+    if(!area_check_pos(&main_packet->north, &main_packet->east, main_packet)) {
+        return; // Plane is not in the area of operation, no need to check separation
+    }
     ADSBPacket* current_packet;
     TimeList time_list = init_time_list();
     double ISSUE_time, next_ISSUE_time = NONE;
