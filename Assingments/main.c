@@ -126,6 +126,8 @@ int read_line(char* line) {
         
         //number of planes within check
         else if(strcmp(token, "num_contacts") == 0) {
+            list.next = list.next; // Reset the list pointer to the head of the list
+            num_contacts(list.next, &time);
             return 0;
         }
         //seperation check with unique plane
