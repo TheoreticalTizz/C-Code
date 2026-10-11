@@ -2,7 +2,7 @@ CC=gcc
 CFLAGS=-g -Wall -Wextra
 LIBS=-lm
 TARGET=atc.exe
-SOURCE=main.c List.c physics.c requests.c
+SOURCE=main.c list.c physics.c requests.c
 HEADER=message.h list.h physics.h requests.h
 
 .PHONY: all clean

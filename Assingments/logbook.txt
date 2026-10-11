@@ -138,6 +138,190 @@ void current_position(float *north, float *east, float *altitude, float *V_n, fl
 }
 ------------------
 
+///DATE:24/09/26 9:24   Checkpoint:3\\\ 
+Focused on completing step 1:
+-reading input
+-check if the plane has a structure
+--if not create said structure
+-free memory
+To DO
+--if struct exists: update structure
+-print structure content
+
+///DATE:25/09/26 4:13   Checkpoint:4-5\\\
+Finished step 1;
+-update structure: repurposed the parse_adsb_line function
+-print function, did as intended
+
+///DATE:26/09/26 7:17   Checkpoint:6\\\
+Started tackling plane seperation.
+-seperation request check function
+-speration check function
+-intersection position check
+-The function to bring together (function_name {just could think of a good name})
+
+
+
+///DATE: 6/10/2026 3:18 Checkpoint:7\\\
+Started on the main function and the text input decision tree.
+-finalised read_line function
+-sorted out the main function loop
+-finalised the read adsbpacket and the update or create new
+-sorted out the *close request
+-started (in progress) the current position function and decision tree
+-fixed up units so that they are consistant for calculations
+-removed unused functions
+-cleaned up code
+-double checked function inputs and outputs
+
+///DATE: 6/10/2026 7:40 Checkpoint:8\\\
+-Finished est_pos
+-started seperation check
+-added seperation check decision to he read line logic flow.
+-cleaned up a some syntax and wording
+-made sep_check and sep_calc funtions
+-know i need an expandable array will add
+
+Use this file to keep your log (see assignment instructions above).
+Make sure to include check point numbers for each entry!
+///DATE:22/09/26    Checkpoint:1\\\ 
+Note: Started the project, focusing on reading, parsin and storing ADS-B packets.
+The code was made in visual studio (which means the included AI sytem was used on top of Claude for breaking down the work load)
+
+-------Code-------
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+
+
+
+
+//datastructure 
+typedef struct {
+    int id;
+    double time;
+    double north;
+    double east;
+    int altitude;
+    double heading;
+    double speed;
+} ADSBPacket;
+
+//Parse ADS-B broadcast lines (#ADS-B:6,time:09:02,N:246.8,E:-246.8,alt:6500,head:-37.5,speed:270.0)
+
+//F1
+void V1parse_adsb_line(const char* line, ADSBPacket* packet) {
+    // Check if the line starts with "#ADS-B:"
+    if (strncmp(line, "#ADS-B:", 7) != 0) {
+        fprintf(stderr, "Invalid ADS-B line format\n");
+        return;
+    }
+
+    // Tokenize the line based on commas
+    char* token = strtok((char*)line + 7, ",");
+    while (token != NULL) {
+        if (strncmp(token, "time:", 5) == 0) {
+            sscanf(token + 5, "%lf", &packet->time);
+        } else if (strncmp(token, "N:", 2) == 0) {
+            sscanf(token + 2, "%lf", &packet->north);
+        } else if (strncmp(token, "E:", 2) == 0) {
+            sscanf(token + 2, "%lf", &packet->east);
+        } else if (strncmp(token, "alt:", 4) == 0) {
+            sscanf(token + 4, "%d", &packet->altitude);
+        } else if (strncmp(token, "head:", 5) == 0) {
+            sscanf(token + 5, "%lf", &packet->heading);
+        } else if (strncmp(token, "speed:", 6) == 0) {
+            sscanf(token + 6, "%lf", &packet->speed);
+        }
+        token = strtok(NULL, ",");
+    }
+}
+
+//F2
+void V2parse_adsb_line(const char* line, ADSBPacket* packet) {
+    // Must copy the line because strtok modifies it
+    char buffer[256];
+    strncpy(buffer, line, sizeof(buffer));
+    buffer[255] = '\0';
+
+    // Check prefix
+    if (strncmp(buffer, "#ADS-B:", 7) != 0) {
+        fprintf(stderr, "Invalid ADS-B line format\n");
+        return;
+    }
+
+    // Parse plane ID
+    packet->id = atoi(buffer + 7);
+
+    // Tokenize after the ID
+    char* token = strtok(buffer + 7, ",");
+    while (token != NULL) {
+
+        if (strncmp(token, "time:", 5) == 0) {
+            int hh, mm;
+            sscanf(token + 5, "%d:%d", &hh, &mm);
+            packet->time = hh * 60 + mm;   // convert to minutes
+        }
+        else if (strncmp(token, "N:", 2) == 0) {
+            packet->north = atof(token + 2);
+        }
+        else if (strncmp(token, "E:", 2) == 0) {
+            packet->east = atof(token + 2);
+        }
+        else if (strncmp(token, "alt:", 4) == 0) {
+            packet->altitude = atoi(token + 4);
+        }
+        else if (strncmp(token, "head:", 5) == 0) {
+            packet->heading = atof(token + 5);
+        }
+        else if (strncmp(token, "speed:", 6) == 0) {
+            packet->speed = atof(token + 6);
+        }
+
+        token = strtok(NULL, ",");
+    }
+}
+
+
+//Read ADS-B Packet
+
+void read_adsb_packet(FILE* file, ADSBPacket* packet) {
+    char line[256];
+    while (fgets(line, sizeof(line), file)) {
+        // Check if the line starts with "#ADS-B:"
+        if (strncmp(line, "#ADS-B:", 7) == 0) {
+            //Parse Function Here:
+            V2parse_adsb_line(line, packet); 
+            break; // Exit after parsing the first valid ADS-B line
+        }
+    }
+}
+
+
+//Current velocity function
+
+float current_velocity(float *speed, float *heading){
+    float V_n = *speed * cos(*heading);
+    float V_e = *speed * sin(*heading);
+    return V_n, V_e;
+}
+
+//Current 
+------------------
+///DATE:23/09/26 9:24   Checkpoint:2\\\ 
+Note: I Added a defined variable to reduce numbers, and Ai-ed the base for current position function, i am unsure though
+on its effecctivness, will change later, still unsure how everything will link together.
+Todays job is to build the skeleton of a flow chart. 
+
+-------Code-------
+#define MAX_CHAR_LENGTH 256 
+void current_position(float *north, float *east, float *altitude, float *V_n, float *V_e, float time){
+    *north += (*V_n) * time;
+    *east += (*V_e) * time;
+    // Altitude remains constant in this simple model
+}
+------------------
+
 
 ///DATE:24/09/26 9:24   Checkpoint:3\\\ 
 Focused on completing step 1:
@@ -187,3 +371,36 @@ Started on the main function and the text input decision tree.
 -Fixed some of the bugs found, leaving the rest to a later date
 -got the expandable list, and corresponding required sub functions
 -Left in some functionality into intersept_calc, it will return all found time values and the calculated next time value. unsure if needed, left incase the simulation has to also be coded.
+
+///DATE: 10/10/2026 - 11/10/2026 12:27 Checkpoint:10\\\
+-fixed some bugs
+    -double and float mismatch
+    -fixing fp to stdin
+    -get_plane_id's variable redeclaration
+    -num_contact infinte loop
+    -sep_checks overwriting of my planes packet
+-consolidated/added functionality to area_check_pos
+-removed magic numbers
+-added the equation into comments for intcept calc function
+
+///DATE 11/10/2026 12:39 Checkpoint:11\\\
+-fixed the printing issue
+
+///DATE 11/10/2026 00:40 (Midnight!!!!) Checkpoint:12-13\\\
+-fixed the printing issue
+
+///DATE 11/10/2026 12:16 Checkpoints:14-19\\\
+-Fixed a conversion error in est_pos's area check
+-found and fixed the sep_check position bug: intersection_pos was using the raw last-recived packet position instead of the projected position
+-fixed the inverted min/max selection bug in my find next earliest intersection issue time.
+-fixed the intercept_calc's "both roots negative" case where it returned a bogus negative T_next value instead of NONE
+-double check the output-string requirments
+-{Splitting into multiple files}
+--created: list.c/.h, requests.c/.h, physics.c/.c files
+-expanded message.h file
+-fixed comments
+
+NOTES:I left in some functionality that will look like useles variable; 
+-intercept_calc returns both intercept times and the next future intercept time, only the T_next was used in this assignment
+-The TRUE/FALSE for the printing function on area_check_pos
+
