@@ -1,15 +1,9 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "list.h"
 
-
-struct Node{
-    ADSBPacket packet;
-    struct Node* next;
-} list;
-
-typedef struct {
-    double* times;
-    int count;
-    int capacity;
-} TimeList;
+struct Node list;
 
 TimeList init_time_list(void) {
     TimeList list;
@@ -131,4 +125,21 @@ void Free_all(struct Node* head) {
         free(current);
         current = next_node;
     }
+}
+
+/*  ///List Functions \\\ */
+void append_time(TimeList* list, double value) {
+    if (list->count == list->capacity) {
+        list->capacity = (list->capacity == 0) ? 4 : list->capacity * 2;  // grow by doubling, not by 1
+        list->times = (double*)realloc(list->times, list->capacity * sizeof(double));
+    }
+    list->times[list->count] = value;
+    list->count++;
+}
+
+void free_time_list(TimeList* list) {
+    free(list->times);   // safe even if times is NULL
+    list->times = NULL;
+    list->count = 0;
+    list->capacity = 0;
 }
