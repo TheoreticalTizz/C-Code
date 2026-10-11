@@ -1,6 +1,7 @@
 #ifndef MESSAGE_H
 #define MESSAGE_H
 
+//structures
 typedef struct {
     int id;
     double time;
