@@ -58,6 +58,9 @@ void intersection_pos(double *D_V_n, double *D_V_e, double *T_int, double *P_n_T
 int area_check_pos(double* north, double* east, ADSBPacket* packet, int print_out);
 int area_check_packet(ADSBPacket* packet);
 int Sep_Reqest_check(char* line, double* T_check, int* A_ID, double* min_sep);
+void num_contacts(struct Node* head, double* current_time);
+void remove_plane(struct Node* target_node);
+void Free_all(struct Node* head);
 
 //main
 int main(void){
@@ -72,7 +75,7 @@ int main(void){
         //take line input into  reading funtion
         if (read_line(line) == 1){
             //close program
-            printf("Closing\n");
+            printf("closing\n");
             Free_all(list.next);
             exit(0);
         }
@@ -340,10 +343,11 @@ void est_pos(ADSBPacket* packet, double current_time, double *est_north, double 
     double V_n, V_e;
     current_velocity(packet, &V_n, &V_e);
     position_time(packet, &V_n, &V_e, current_time, est_north, est_east);
-    //convert to km from meters
-    *est_north /= KM_TO_M;
-    *est_east /= KM_TO_M;
+    
     if (area_check_pos(est_north, est_east, packet, TRUE)) {
+        //convert to km from meters
+        *est_north /= KM_TO_M;
+        *est_east /= KM_TO_M;
         printf("Aircraft (ID:%d): Estimated Position: N:%.1f,E:%.1f\n", packet->id, *est_north, *est_east);
     }
 }
@@ -406,14 +410,14 @@ void sep_check(ADSBPacket* main_packet, double* t_check, double* min_sep) {
         double est_north, est_east;
         double V_n, V_e;
         current_velocity(main_packet, &V_n, &V_e);
-        intersection_pos(&V_n, &V_e, &next_ISSUE_time, &main_packet->north, &main_packet->east, &est_north, &est_east);
+        intersection_pos(&V_n, &V_e, &next_ISSUE_time, &P_n, &P_e, &est_north, &est_east);
      
         //convert to km from meters
         est_north /= KM_TO_M;
         est_east /= KM_TO_M;
-        printf("Aircraft (ID:%d): Potential separation issue at time %.2f seconds: Estimated Position: N:%.1f, E:%.1f\n", main_packet->id, next_ISSUE_time, est_north, est_east);
+        printf("Separation issue: N:%.1f,E:%.1f\n", est_north, est_east);
     } else {
-        printf("Aircraft (ID:%d): No potential separation issues detected.\n", main_packet->id);
+        printf("No separation issues\n");
     }
     free_time_list(&time_list);
 }
