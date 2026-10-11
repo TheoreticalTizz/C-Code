@@ -47,13 +47,12 @@ int read_line(char* line) {
     }
     ///Requests
     else if(strncmp(line, "*time:", 6) == 0) { 
-        //Tokenize the line.
         char* token = strtok(line, ",");      //Time Token
         int hh, mm;
         sscanf(token + 6, "%d:%d", &hh, &mm); // saving the time from midnght in seconds
         double check_time = hh * HOUR_TO_SEC + mm * MIN_TO_SEC;
 
-        token = strtok(NULL, ",");  //Tokenize the request line
+        token = strtok(NULL, ",");  
 
         //close program
         if(strcmp(token, "close") == 0) {
@@ -80,7 +79,7 @@ int read_line(char* line) {
             num_contacts(list.next, &check_time);
             return 0;
         }
-        //seperation check for plane
+        //separation check for plane
         else if(strcmp(token, "check_separation") == 0) {
             int plane_id;
             ADSBPacket plane_packet;
@@ -107,7 +106,7 @@ int read_line(char* line) {
         }
     }
     else {
-        fprintf(stderr, "Invalid line format\n"); //just in case 
+        fprintf(stderr, "Invalid line format\n"); // fallback for malformed/unrecognized request lines
         return 0;
     }
 }

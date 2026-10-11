@@ -35,10 +35,8 @@ void V2parse_adsb_line(const char* line, ADSBPacket* packet) {
     strncpy(buffer, line, sizeof(buffer));
     buffer[MAX_CHAR_LENGTH - 1] = '\0';
 
-    // Parse plane ID
     packet->id = atoi(buffer + 7);
 
-    // Tokenize after the ID
     char* token = strtok(buffer + 7, ",");
     while (token != NULL) {
 
@@ -106,7 +104,7 @@ void remove_plane(struct Node* target_node) {
 
     while (current != NULL) {
         if (current == target_node) {
-            prev->next = current->next;   // relink
+            prev->next = current->next;   // relink — works identically whether prev is sentinel or real node
             free(current);
             return;
         }
