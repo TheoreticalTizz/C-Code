@@ -26,7 +26,7 @@ int get_plane_id(int* plane_id, ADSBPacket* packet) {
 /*    /// Plane Main three functions \\\   */
 
 //Estimate Current position function
-void est_pos(ADSBPacket* packet, double current_time, double *est_north, double *est_east) {  //est-north and est east are using packets, double up??
+void est_pos(ADSBPacket* packet, double current_time, double *est_north, double *est_east) {  //est-north and est-east are using packets
     double V_n, V_e;
     current_velocity(packet, &V_n, &V_e);
     position_time(packet, &V_n, &V_e, current_time, est_north, est_east);
@@ -79,18 +79,16 @@ void sep_check(ADSBPacket* main_packet, double* t_check, double* min_sep) {
         current_packet = &current->packet;
         if (current_packet->id != main_packet->id && abs(main_packet->altitude - current_packet->altitude) < 750) { // Skip the same plane and if they are not within 750m altitude difference
             sep_calc(main_packet, current_packet, t_check, min_sep, &ISSUE_time);
-            //insert into list
             append_time(&time_list, ISSUE_time);
         }
         current = current->next;
     }
-    //calculate first seperation issue then print. print: loacation.
+    //Find first seperation issue then print. (Loop)
     for (int i = 0; i < time_list.count; i++) {
         if (time_list.times[i] != NONE) {
-            if (next_ISSUE_time > time_list.times[i] || next_ISSUE_time == NONE) {//find the next positive issue time greater and equal to zero
+            if (next_ISSUE_time > time_list.times[i] || next_ISSUE_time == NONE) {//find the next positive issue time greater or equal to zero
                 next_ISSUE_time = time_list.times[i];
             }
-            // Process the time value
         }
     }
     if (next_ISSUE_time >= 0) {

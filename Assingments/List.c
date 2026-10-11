@@ -1,8 +1,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
 #include "list.h"
 
+//List
 struct Node list;
 
 TimeList init_time_list(void) {
@@ -13,11 +15,12 @@ TimeList init_time_list(void) {
     return list;
 }
 
-//list functions
-/*//// Functions to process a ADS-B packet line \\\\*/
+
+/*//// list functions \\\\*/
 void ADSBPacket_function(char* line) {
     ADSBPacket packet;
     V2parse_adsb_line(line, &packet);
+
     // Check if the plane is already in the list
     struct Node* existing = scan_list(list.next, &packet.id);
     if (existing == NULL) {
@@ -28,7 +31,6 @@ void ADSBPacket_function(char* line) {
 }
 
 void V2parse_adsb_line(const char* line, ADSBPacket* packet) {
-    // Must copy the line because strtok modifies it
     char buffer[MAX_CHAR_LENGTH];
     strncpy(buffer, line, sizeof(buffer));
     buffer[MAX_CHAR_LENGTH - 1] = '\0';
@@ -46,10 +48,10 @@ void V2parse_adsb_line(const char* line, ADSBPacket* packet) {
             packet->time = hh * HOUR_TO_SEC + mm * MIN_TO_SEC;   // convert to seconds since midnight
         }
         else if (strncmp(token, "N:", 2) == 0) {
-            packet->north = (atof(token + 2)) * KM_TO_M; //convert to meters?
+            packet->north = (atof(token + 2)) * KM_TO_M; //convert to meters
         }
         else if (strncmp(token, "E:", 2) == 0) {
-            packet->east = (atof(token + 2)) * KM_TO_M; //convert to meters?
+            packet->east = (atof(token + 2)) * KM_TO_M; //convert to meters
         }
         else if (strncmp(token, "alt:", 4) == 0) {
             packet->altitude = atoi(token + 4);
@@ -70,14 +72,14 @@ struct Node* scan_list(struct Node* head, int* id) {
     struct Node* current = head;
     while (current != NULL) {
         if (current->packet.id == *id) {
-            return current;   // 2. return the pointer itself, not 1
+            return current;   // return the pointer itself
         }
         current = current->next;
     }
-    return NULL;   // 3. NULL instead of 0, meaning "not found"
+    return NULL;   // NULL: "not found"
 }
 
-//Create New Plane Structure //Insert at end of list Function
+
 void New_struct(ADSBPacket* packet) {
     struct Node* new_node = (struct Node*)malloc(sizeof(struct Node));
     if (new_node == NULL) {
@@ -86,7 +88,6 @@ void New_struct(ADSBPacket* packet) {
     }
     new_node->packet = *packet;
     new_node->next = NULL;
-
     // Insert at the end of the list
     if (list.next == NULL) {
         list.next = new_node; // First node
@@ -99,15 +100,13 @@ void New_struct(ADSBPacket* packet) {
     }
 }
 
-//Free singular plane
 void remove_plane(struct Node* target_node) {
-    struct Node* prev = &list;      // start "previous" at the sentinel itself
+    struct Node* prev = &list;      
     struct Node* current = list.next;
 
     while (current != NULL) {
         if (current == target_node) {
-            prev->next = current->next;   // relink — works identically whether
-                                        // prev is the sentinel or a real node
+            prev->next = current->next;   // relink
             free(current);
             return;
         }
@@ -115,7 +114,7 @@ void remove_plane(struct Node* target_node) {
         current = current->next;
     }
 }
-///Free All
+
 void Free_all(struct Node* head) {
     struct Node* current = head;
     struct Node* next_node;
@@ -127,10 +126,9 @@ void Free_all(struct Node* head) {
     }
 }
 
-/*  ///List Functions \\\ */
 void append_time(TimeList* list, double value) {
     if (list->count == list->capacity) {
-        list->capacity = (list->capacity == 0) ? 4 : list->capacity * 2;  // grow by doubling, not by 1
+        list->capacity = (list->capacity == 0) ? 4 : list->capacity * 2;  // grow by doubling
         list->times = (double*)realloc(list->times, list->capacity * sizeof(double));
     }
     list->times[list->count] = value;
@@ -138,8 +136,10 @@ void append_time(TimeList* list, double value) {
 }
 
 void free_time_list(TimeList* list) {
-    free(list->times);   // safe even if times is NULL
+    free(list->times);   
     list->times = NULL;
     list->count = 0;
     list->capacity = 0;
 }
+
+/*--------------------------------------------*/

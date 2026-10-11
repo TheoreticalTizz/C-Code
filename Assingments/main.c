@@ -21,7 +21,6 @@ int main(void){
         if (fgets(line, sizeof(line), stdin) == NULL) {
             break;
         }
-
         //take line input into  reading funtion
         if (read_line(line) == 1){
             //close program
@@ -46,22 +45,22 @@ int read_line(char* line) {
         ADSBPacket_function(line);
         return 0;
     }
-    ///Requests  all start with *time:<hour>:<minute>,<request_ID>,<request data 1>,<request data 2>,
+    ///Requests
     else if(strncmp(line, "*time:", 6) == 0) { 
-        //tokenize the line.
-        char* token = strtok(line, ",");      // token 1: "*time:09:25"
+        //Tokenize the line.
+        char* token = strtok(line, ",");      //Time Token
         int hh, mm;
         sscanf(token + 6, "%d:%d", &hh, &mm); // saving the time from midnght in seconds
         double check_time = hh * HOUR_TO_SEC + mm * MIN_TO_SEC;
 
-        token = strtok(NULL, ",");  //tokenize the request line
+        token = strtok(NULL, ",");  //Tokenize the request line
 
-        //close program (Example: *time:09:45,close)
+        //close program
         if(strcmp(token, "close") == 0) {
             //close entire program
             return 1;
         }
-        //Current Position check (Example: *time:<hour>:<minute>,est_pos,<Aircraft_ID>)
+        //Current Position check
         else if(strcmp(token, "est_pos") == 0) {
             //local scope varibles
             int plane_id;
@@ -75,13 +74,13 @@ int read_line(char* line) {
             return 0;
         }
         
-        //number of planes within check
+        //number of planes within Area of operation
         else if(strcmp(token, "num_contacts") == 0) {
             
             num_contacts(list.next, &check_time);
             return 0;
         }
-        //seperation check with unique plane
+        //seperation check for plane
         else if(strcmp(token, "check_separation") == 0) {
             int plane_id;
             ADSBPacket plane_packet;
@@ -90,25 +89,25 @@ int read_line(char* line) {
                 return 0;
             }
             char* distance_token = strtok(NULL, ",");
-            if (distance_token != NULL) {
+            if (distance_token != NULL) {//if minimum distaance is provided use that
                 char* end;
                 double distance_km = strtod(distance_token, &end);
                 if (end == distance_token || *end != '\0' || distance_km <= 0.0 || !isfinite(distance_km)) {
                     fprintf(stderr, "Minimum separation distance must be a positive number in kilometers\n");
                     return 0;
                 }
-                sep_dist = distance_km * KM_TO_M;
+                sep_dist = distance_km * KM_TO_M; //convert to meters
             }
             sep_check(&plane_packet, &check_time, &sep_dist);
             return 0;
         }
         else {
-            fprintf(stderr, "Invalid line format\n"); //what the hell does fprintf do? look into!! 
+            fprintf(stderr, "Invalid line format\n"); 
             return 0;
         }
     }
     else {
-        fprintf(stderr, "Invalid line format\n"); //what the hell does fprintf do? look into!! 
+        fprintf(stderr, "Invalid line format\n"); //just in case 
         return 0;
     }
 }
