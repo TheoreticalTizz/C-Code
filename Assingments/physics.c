@@ -1,4 +1,8 @@
 #include <math.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "list.h"
 #include "physics.h"
 
 /*   /// Plane Sub_Sub_Functions \\\ */

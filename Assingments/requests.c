@@ -1,10 +1,14 @@
-#include <stdio.h>      // printf, used in all four functions
-#include <stdlib.h>     // atoi, used in get_plane_id
-#include <string.h>     // strtok, used in get_plane_id
-#include "message.h"    // ADSBPacket, struct Node, TimeList, and the shared #defines (KM_TO_M, NONE, etc.)
-#include "list.h"        // scan_list, the extern `list` global, init_time_list/append_time/free_time_list
-#include "physics.h"    // current_velocity, position_time, area_check_pos, sep_calc, intersection_pos
-#include "requests.h"   // its own header — self-check, same pattern as List.c
+#include <stdio.h>      
+#include <stdlib.h>     
+#include <string.h>     
+
+#include "message.h"    
+#include "list.h"       
+#include "physics.h"    
+#include "requests.h"   
+
+#define TRUE 1
+#define FALSE 0
 
 int get_plane_id(int* plane_id, ADSBPacket* packet) {
     *plane_id = atoi(strtok(NULL, ",")); // Get the next token and convert to int
