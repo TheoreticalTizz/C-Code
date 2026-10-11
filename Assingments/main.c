@@ -400,7 +400,7 @@ void sep_check(ADSBPacket* main_packet, double* t_check, double* min_sep) {
     //calculate first seperation issue then print. print: loacation.
     for (int i = 0; i < time_list.count; i++) {
         if (time_list.times[i] != NONE) {
-            if (next_ISSUE_time < time_list.times[i] || next_ISSUE_time == NONE) {
+            if (next_ISSUE_time > time_list.times[i] || next_ISSUE_time == NONE) {//find the next positive issue time greater and equal to zero
                 next_ISSUE_time = time_list.times[i];
             }
             // Process the time value
