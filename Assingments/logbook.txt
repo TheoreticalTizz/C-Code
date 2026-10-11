@@ -371,6 +371,9 @@ Started on the main function and the text input decision tree.
 -Fixed some of the bugs found, leaving the rest to a later date
 -got the expandable list, and corresponding required sub functions
 -Left in some functionality into intersept_calc, it will return all found time values and the calculated next time value. unsure if needed, left incase the simulation has to also be coded.
+-{AI}
+--Asked Claude to review the full file for bugs; it flagged time_list.times[i] != NULL (comparing a double against a pointer sentinel — not valid in C) and the get_plane_id variable redeclaration/missing return.
+--Verification: compiled with gcc -Wall -Wextra to confirm the exact compiler errors before and after the fix.
 
 ///DATE: 10/10/2026 - 11/10/2026 12:27 Checkpoint:10\\\
 -fixed some bugs
@@ -382,25 +385,53 @@ Started on the main function and the text input decision tree.
 -consolidated/added functionality to area_check_pos
 -removed magic numbers
 -added the equation into comments for intcept calc function
+-{AI}
+--Asked Claude to explain why main.c wouldn't build after renaming from Subfunctions.c; it identified fp as an undeclared leftover variable and traced the missing-prototype warnings.
+--Asked it to review num_contacts specifically; it found the loop never advanced (current = next_node; was missing), causing an infinite loop.
+--Asked it to review sep_check; it found current_velocity/position_time were writing their output directly into main_packet's own fields instead of fresh local variables, corrupting the plane's data mid-calculation.
+--Verification: compiled after each fix and re-ran against exampl_input_001, comparing output line-by-line against the spec's documented Example 1.
 
-///DATE 11/10/2026 12:39 Checkpoint:11\\\
--fixed the printing issue
+///DATE 11/10/2026 12:39 (Midnight) Checkpoint:11\\\
+-fixed the printing issue, i was printing more than required
 
-///DATE 11/10/2026 00:40 (Midnight!!!!) Checkpoint:12-13\\\
--fixed the printing issue
+///DATE 11/10/2026 00:40 (Midnight) Checkpoint:12-13\\\
+-fixed the printing issue, left in a "."
+-{AI}
+--Asked Claude to confirm the exact required output strings for close/est_pos/num_contacts/check_separation against the spec; it caught that "Closing" needed to be lowercase "closing", and that printf formats had an extra space after the comma (N:%.1f, E:%.1f vs. the spec's N:%.1f,E:%.1f).
+--Asked why a default-argument attempt in area_check_pos (int print_out = TRUE) wouldn't compile; it explained default arguments are C++-only, not valid C, and gave the fix (require the argument explicitly at every call site).
+--Verification: ran the program against the example input and diffed the output text character-for-character against the spec's documented example.
 
 ///DATE 11/10/2026 12:16 Checkpoints:14-19\\\
 -Fixed a conversion error in est_pos's area check
--found and fixed the sep_check position bug: intersection_pos was using the raw last-recived packet position instead of the projected position
+-found and fixed the sep_check position bug: intersection_pos was using the raw last-received packet position instead of the projected position
 -fixed the inverted min/max selection bug in my find next earliest intersection issue time.
 -fixed the intercept_calc's "both roots negative" case where it returned a bogus negative T_next value instead of NONE
--double check the output-string requirments
+-double check the output-string requirements
 -{Splitting into multiple files}
---created: list.c/.h, requests.c/.h, physics.c/.c files
+--created: list.c/.h, requests.c/.h, physics.c/.h files
 -expanded message.h file
 -fixed comments
+-{AI}
+--Sent Claude screenshots of failing Ed test cases (diffs of wrong vs. correct output) for check_separation and asked it to find the cause. It traced: 
+    (1) est_pos's area check comparing km-converted values against a meters-based threshold, 
+    (2) intersection_pos using the raw last-received packet position instead of the position already projected to t_check, 
+    (3) an inverted comparison picking the latest instead of earliest conflict time, 
+    (4) intercept_calcs “both roots negative” case returning a bogus negative value instead of NONE.
+--Verification for the physics bugs specifically: 
+    Claude independently simulated the expected position/velocity math in Python using the actual packet data from the failing test case, 
+    confirmed its numbers matched the “expected” (green) output in the screenshot, then traced that same math through my C code to find 
+    exactly where it diverged — rather than just guessing at the fix.
+--Asked for guidance on splitting the single file:
+    Splitting into list.c/physics.c/requests.c with matching headers (include guards, extern for the shared global, what goes in .h vs .c); 
+    applied it myself and asked Claude to find what broke (missing includes, undefined TRUE/FALSE, Makefile not listing the new source files).
+--Verification: full rebuild across all four files with -Wall -Wextra, re-ran against the example input, confirmed identical output to the single-file version.
 
-NOTES:I left in some functionality that will look like useles variable; 
+NOTES:I left in some functionality; 
 -intercept_calc returns both intercept times and the next future intercept time, only the T_next was used in this assignment
--The TRUE/FALSE for the printing function on area_check_pos
+-The TRUE/FALSE for the printing function on area_check_pos, allowing toggling.
+
+//DATE 11/10/2026 1:03 Checkpoint:20\\\
+-I added more detail to my logbook and finlly filled out my missing AI promts, Claude was used for writing this
+-I have added my white board working out for est_pos and sep_check (Flow_Diagram.jpeg). i dont have the image for the final num_contacts function i did.
+-
 
