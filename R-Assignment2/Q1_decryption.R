@@ -4,20 +4,20 @@
 ##### CELL 1: setup + read data ####################################
 library(tidyverse)
 
-# File name on Ed may be decryptionTests.csv (as in the Word doc) - use whatever Ed shows
-decryption <- read.csv("cypherTests.csv")
-head(decryption)          # check the column names (should include Decryption_Time)
+# Provided by Ed (DO NOT EDIT): loads the data as cypherTests
+cypherTests = read.csv("cypherTests.csv")
+str(cypherTests)
 
 ##### CELL 2: Q1(a) number of observations and mean ################
-n <- nrow(decryption)                        # number of observations (rows)
-x_bar <- mean(decryption$Decryption_Time)    # sample mean decryption time (seconds)
+n <- nrow(cypherTests)                        # number of observations (rows)
+x_bar <- mean(cypherTests$Decryption_Time)    # sample mean decryption time (seconds)
 
 n
 round(x_bar, 4)
 
 ##### CELL 3: Q1(c) histogram + normal Q-Q plot ####################
 # Histogram of decryption times (density scale)
-ggplot(decryption, aes(x = Decryption_Time)) +
+ggplot(cypherTests, aes(x = Decryption_Time)) +
   geom_histogram(aes(y = after_stat(density)),
                  bins = 15,
                  fill = "steelblue",
@@ -28,14 +28,14 @@ ggplot(decryption, aes(x = Decryption_Time)) +
   theme_minimal()
 
 # Normal Q-Q plot: points close to the line => roughly normal
-qqnorm(decryption$Decryption_Time,
+qqnorm(cypherTests$Decryption_Time,
        main = "Normal Q-Q Plot of AI Decryption Times")
-qqline(decryption$Decryption_Time, col = "red")
+qqline(cypherTests$Decryption_Time, col = "red")
 
 ##### CELL 4: Q1(d) one-sample t-test statistic ####################
 mu_0 <- 45                                   # null value: standard software mean (seconds)
 
-s <- sd(decryption$Decryption_Time)          # sample sd (divides by n - 1)
+s <- sd(cypherTests$Decryption_Time)          # sample sd (divides by n - 1)
 se_hat <- s / sqrt(n)                        # estimated standard error of the mean
 df <- n - 1                                  # degrees of freedom
 
@@ -43,7 +43,7 @@ t_obs <- (x_bar - mu_0) / se_hat             # observed t statistic
 round(c(x_bar = x_bar, s = s, se_hat = se_hat, df = df, t_obs = t_obs), 4)
 
 # Optional cross-check (t.test is covered in the course):
-# t.test(decryption$Decryption_Time, mu = mu_0, alternative = "two.sided")
+# t.test(cypherTests$Decryption_Time, mu = mu_0, alternative = "two.sided")
 
 ##### CELL 5: Q1(e) 95% interval ###################################
 # NOTE: the question says "prediction interval". For testing a mean, the
@@ -70,7 +70,7 @@ t_stars <- numeric(Nsim)                     # storage for bootstrap-t statistic
 
 for (i in 1:Nsim) {
   # resample the data with replacement, same size as the original sample
-  bootstrap_sample <- sample(decryption$Decryption_Time,
+  bootstrap_sample <- sample(cypherTests$Decryption_Time,
                              size = n,
                              replace = TRUE)
 
