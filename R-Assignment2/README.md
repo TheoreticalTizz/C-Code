@@ -9,10 +9,10 @@ Uses only `tidyverse` plus base R functions from the course (`mean`, `sd`, `qt`,
 
 ## Things to check on Ed
 
-1. **Q2 column names.** The code assumes `GPUs` and `Decryption_Time`. Run cell 1, and if the names differ, use Find & Replace.
+1. **Data files.** `cypherTests.csv` (Q1; the Word doc calls it decryptionTests.csv, so use whatever name Ed shows) and `parallelProcessing.csv` (Q2: `GPUs_Allocated`, `Decryption_Time_Seconds`).
 2. **Q1(e) "prediction interval".** The code gives the 95% **confidence interval** for μ, which is the one that matches the t-test.
 3. **Q2(b) axes.** The question says GPUs on y and log time on x. The code uses GPUs on x so the line matches the model in part (c).
-4. **Q2(d) units.** Time is in minutes, so 35 s = 35/60 min. The slope is negative, so the answer is "more than g GPUs": round **up**.
+4. **Q2(d) units.** The question text says minutes, but the data column is `Decryption_Time_Seconds`, so use 35 directly. The slope is negative, so round **up**.
 
 ## Write-up templates (fill in the [ ] numbers)
 
@@ -30,6 +30,6 @@ H₁: μ ≠ 45 (the AI's mean decryption time is different).
 
 **2(a)** Decryption time decreases as the number of GPUs increases. The trend is non-linear: it drops steeply at first, then flattens (diminishing returns).
 
-**2(c)** ln(Time) = [b0] + [b1] × GPUs, with time in minutes.
+**2(c)** ln(Time) = [b0] + [b1] × GPUs, with time in seconds.
 
-**2(d)** 35 s = 0.5833 min, so we need [b0] + [b1]·g < ln(0.5833) = −0.5390. That gives g > [value], so at least [rounded up] GPUs are needed.
+**2(d)** We need [b0] + [b1]·g < ln(35) = 3.5553. That gives g > [value], so at least [rounded up] GPUs are needed.

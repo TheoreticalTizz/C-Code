@@ -4,7 +4,8 @@
 ##### CELL 1: setup + read data ####################################
 library(tidyverse)
 
-decryption <- read.csv("decryptionTests.csv")
+# File name on Ed may be decryptionTests.csv (as in the Word doc) - use whatever Ed shows
+decryption <- read.csv("cypherTests.csv")
 head(decryption)          # check the column names (should include Decryption_Time)
 
 ##### CELL 2: Q1(a) number of observations and mean ################
