@@ -8,12 +8,12 @@
 ##### CELL 1: setup + read data ####################################
 library(tidyverse)
 
-parallel_data <- read.csv("parallelProcessing.csv")
-head(parallel_data)
-names(parallel_data)
+# Provided by Ed (DO NOT EDIT): loads the data as parallelProcessing
+parallelProcessing = read.csv("parallelProcessing.csv")
+str(parallelProcessing)
 
 ##### CELL 2: Q2(a) scatter plot: GPUs vs decryption time ##########
-ggplot(parallel_data, aes(x = GPUs_Allocated, y = Decryption_Time_Seconds)) +
+ggplot(parallelProcessing, aes(x = GPUs_Allocated, y = Decryption_Time_Seconds)) +
   geom_point(color = "steelblue", size = 2) +
   labs(title = "Decryption Time of Class-S Ciphers by Number of GPUs",
        x = "Number of GPUs Allocated",
@@ -21,11 +21,11 @@ ggplot(parallel_data, aes(x = GPUs_Allocated, y = Decryption_Time_Seconds)) +
   theme_minimal()
 
 ##### CELL 3: Q2(b) log-transformed scatter plot + regression line #
-parallel_data$log_time <- log(parallel_data$Decryption_Time_Seconds)   # natural log
+parallelProcessing$log_time <- log(parallelProcessing$Decryption_Time_Seconds)   # natural log
 
 # GPUs on the x-axis so the line matches the model in part (c)
 # (the question text swaps the axes; see README)
-ggplot(parallel_data, aes(x = GPUs_Allocated, y = log_time)) +
+ggplot(parallelProcessing, aes(x = GPUs_Allocated, y = log_time)) +
   geom_point(color = "steelblue", size = 2) +
   geom_smooth(method = "lm", se = FALSE, color = "red") +      # least-squares line
   labs(title = "Log Decryption Time of Class-S Ciphers by Number of GPUs",
@@ -34,7 +34,7 @@ ggplot(parallel_data, aes(x = GPUs_Allocated, y = log_time)) +
   theme_minimal()
 
 ##### CELL 4: Q2(c) linear model ###################################
-model <- lm(log_time ~ GPUs_Allocated, data = parallel_data)
+model <- lm(log_time ~ GPUs_Allocated, data = parallelProcessing)
 model                      # prints the intercept and slope
 
 b0 <- coef(model)[1]       # intercept
