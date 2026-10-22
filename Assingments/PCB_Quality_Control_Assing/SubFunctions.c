@@ -55,14 +55,13 @@ void check_threshold(void){
 
 }
 
-int load_array(Bmp image){
-    int grid = malloc(image->height * sizeof(unsigned char *));
+int load_array(Bmp *image){
+    unsigned char ** grid = malloc(image->height * sizeof(unsigned char *));
     for(int i = 0; i < image->height; i++){
         grid[i] = malloc(image->width * sizeof(unsigned char));
-        //assert_file_format(grid[i] != NULL);
+        malloc_memory_check(grid[i]);
     }
-    int *pointer = &grid
-    return pointer;
+    return grid;
 }
 
 /*
@@ -81,7 +80,21 @@ int load_array(Bmp image){
             assert_file_format(bmp.pixels[i][j] != NULL);
         }
     }
-*/
+
+void assert_file_format(bool condition) {
+    if (!condition) {
+        fprintf(stderr, "File format error\n");
+        exit(1);
+    }
+}
+    */
+
+void malloc_memory_check(unsigned char pointer){
+    if(pointer == NULL){
+        fprintf(stderr, "Memory format allocation error\n");
+        exit(1);
+    }
+}
 /*////// Main Mode Functions \\\\\\*/
 
 void template_mode(void){
