@@ -4,13 +4,20 @@
 #include "bitmap.h"
 
 //Function Call
-void load_image(char *location);
+void load_image(char *location, Image_Struct *image_out);
 void check_threshold(void);
 void template_mode(void);
 void list_mode(void);
 void connection_mode(void);
 unsigned char ** load_array(Bmp *image);
-void malloc_memory_check(int *pointer);
+void malloc_memory_check(void *pointer);
+void fill_array(Bmp *image, unsigned char ** *array);
+
+typedef struct {
+    unsigned int height;
+    unsigned int width;
+    unsigned char** image_array
+} Image_Struct;
 
 
 int main_test(int argc, char *argv[]) 
@@ -34,6 +41,8 @@ int main_test(int argc, char *argv[])
         break;
     case 'l':
         // load image
+            Image_Struct image;
+            load_image(&argv[3], &image);
     
         // list mode
         break;
@@ -52,9 +61,13 @@ int main_test(int argc, char *argv[])
 
 /*////// Functions Prototyping \\\\\\*/
 
-void load_image(char *location){
+void load_image(char *location, Image_Struct *image_out){
     Bmp image = read_bmp(location);
-    int *array = load_array(&image);
+    unsigned char ** *array = load_array(&image);
+    fill_array(&image, array);
+    image_out->height = image.height;
+    image_out->width = image.width;
+    image_out->image_array = array;
 }
 
 void check_threshold(void){
@@ -71,7 +84,7 @@ unsigned char ** load_array(Bmp *image){
     return grid;
 }
 
-void filled_array(Bmp *image, int *array){//start at bottom left is RED + GREEN + BLUE > 381
+void fill_array(Bmp *image, unsigned char ** *array){//start at bottom left is RED + GREEN + BLUE > 381
     //itterate through the y
     for(int i =0; i< image->height; i++){
         //itterarte through the x
@@ -111,7 +124,7 @@ void assert_file_format(bool condition) {
 }
     */
 
-void malloc_memory_check(int *pointer){
+void malloc_memory_check(void *pointer){
     if(pointer == NULL){
         fprintf(stderr, "Memory format allocation error\n");
         exit(1);
