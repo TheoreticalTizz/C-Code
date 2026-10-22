@@ -1,4 +1,6 @@
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include "bitmap.h"
 
 //Function Call
@@ -7,6 +9,9 @@ void check_threshold(void);
 void template_mode(void);
 void list_mode(void);
 void connection_mode(void);
+unsigned char ** load_array(Bmp *image);
+void malloc_memory_check(int *pointer);
+
 
 int main_test(int argc, char *argv[]) 
 {
@@ -20,6 +25,7 @@ int main_test(int argc, char *argv[])
     // Mode //
     if(strlen(argv[1]) != 1){
         printf("Invalid mode selected!\n");
+        return 1;
     }
     switch (argv[1][0]) {
     case 't':
@@ -48,20 +54,36 @@ int main_test(int argc, char *argv[])
 
 void load_image(char *location){
     Bmp image = read_bmp(location);
-    *array = load_array(&image);
+    int *array = load_array(&image);
 }
 
 void check_threshold(void){
 
 }
 
-int load_array(Bmp *image){
+unsigned char ** load_array(Bmp *image){
     unsigned char ** grid = malloc(image->height * sizeof(unsigned char *));
-    for(int i = 0; i < image->height; i++){
+    malloc_memory_check(grid);
+    for(unsigned int i = 0; i < image->height; i++){
         grid[i] = malloc(image->width * sizeof(unsigned char));
         malloc_memory_check(grid[i]);
     }
     return grid;
+}
+
+void filled_array(Bmp *image, int *array){//start at bottom left is RED + GREEN + BLUE > 381
+    //itterate through the y
+    for(int i =0; i< image->height; i++){
+        //itterarte through the x
+        for(int j = 0; j< image->width; j++){
+            if(image->pixels[i][j][RED] + image->pixels[i][j][GREEN] + image->pixels[i][j][BLUE] > 381){
+                array[i][j] = 1;
+            }
+            else{
+                array[i][j] = 0;
+            }
+        }
+    }
 }
 
 /*
@@ -89,7 +111,7 @@ void assert_file_format(bool condition) {
 }
     */
 
-void malloc_memory_check(unsigned char pointer){
+void malloc_memory_check(int *pointer){
     if(pointer == NULL){
         fprintf(stderr, "Memory format allocation error\n");
         exit(1);
