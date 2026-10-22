@@ -47,7 +47,8 @@ int main_test(int argc, char *argv[])
 /*////// Functions Prototyping \\\\\\*/
 
 void load_image(char *location){
-    read_bmp(location);
+    Bmp image = read_bmp(location);
+
 }
 
 void check_threshold(void){
