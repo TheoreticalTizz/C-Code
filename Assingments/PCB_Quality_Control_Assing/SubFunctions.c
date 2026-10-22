@@ -48,13 +48,40 @@ int main_test(int argc, char *argv[])
 
 void load_image(char *location){
     Bmp image = read_bmp(location);
-
+    *array = load_array(&image);
 }
 
 void check_threshold(void){
 
 }
 
+int load_array(Bmp image){
+    int grid = malloc(image->height * sizeof(unsigned char *));
+    for(int i = 0; i < image->height; i++){
+        grid[i] = malloc(image->width * sizeof(unsigned char));
+        //assert_file_format(grid[i] != NULL);
+    }
+    int *pointer = &grid
+    return pointer;
+}
+
+/*
+    // Allocate columns
+    bmp.pixels = malloc(header->height * sizeof(unsigned char **));
+    for (int i = 0; i < header->height; i++) {
+
+        // Allocate rows
+        bmp.pixels[i] = malloc(header->width * sizeof(unsigned char *));
+        assert_file_format(bmp.pixels[i] != NULL);
+
+        for (int j = 0; j < header->width; j++) {
+
+            // Allocate pixels
+            bmp.pixels[i][j] = malloc(3 * sizeof(unsigned char)); 
+            assert_file_format(bmp.pixels[i][j] != NULL);
+        }
+    }
+*/
 /*////// Main Mode Functions \\\\\\*/
 
 void template_mode(void){
