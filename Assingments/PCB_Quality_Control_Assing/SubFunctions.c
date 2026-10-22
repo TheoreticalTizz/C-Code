@@ -2,7 +2,7 @@
 #include "bitmap.h"
 
 //Function Call
-void load_image(void);
+void load_image(char *location);
 void check_threshold(void);
 void template_mode(void);
 void list_mode(void);
@@ -15,7 +15,7 @@ int main_test(int argc, char *argv[])
         return 1;
 
     }
-    // Load Image //
+
     
     // Mode //
     if(strlen(argv[1]) != 1){
@@ -23,12 +23,17 @@ int main_test(int argc, char *argv[])
     }
     switch (argv[1][0]) {
     case 't':
+
         // template mode
         break;
     case 'l':
+        // load image
+    
         // list mode
         break;
     case 'c':
+        // load image
+    
         // connections mode
         break;
     default:                            // any other single char, e.g. "x"
@@ -41,8 +46,8 @@ int main_test(int argc, char *argv[])
 
 /*////// Functions Prototyping \\\\\\*/
 
-void load_image(void){
-
+void load_image(char *location){
+    read_bmp(location);
 }
 
 void check_threshold(void){
@@ -60,5 +65,5 @@ void list_mode(void){
 }
 
 void connection_mode(void){
-
+    
 }

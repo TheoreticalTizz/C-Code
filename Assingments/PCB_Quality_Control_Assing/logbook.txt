@@ -1,2 +1,28 @@
 Use this file to keep your log (see assignment instructions above).
 Make sure to include check point numbers for each entry!
+
+///DATE: 22/10/2026 7:40 Checkpoint:1\\\
+-Moved ervything over to VS studios
+-Coded the main logic
+-Prototyped some of the expected functions
+-{AI}
+    -Used Claude (Claude Code, connected to my GitHub repo) to explain the
+     assignment spec: how bitmap.c's read_bmp loads an image (returns a Bmp
+     struct, pixels[row][col][RED/GREEN/BLUE], row 0 = bottom of image),
+     what template matching is (sliding a 32x32 template over every position
+     of the thresholded board, not comparing two whole images), the layout of
+     the template .bin file, and how connections are found (flood fill that
+     can't pass through component boxes).
+    -Claude decoded templates/temp001.bin and confirmed the bit order is
+     most-significant bit first (bit 7 = leftmost pixel). It also ran a
+     throwaway Python script, kept outside my repo, that reproduced the
+     example outputs for pcb001/pcb002. I'll use those outputs only to check
+     my own C results against; none of that code goes into my submission.
+    -Asked Claude to review my mode-selection draft in SubFunctions.c.
+     It pointed out that sizeof(argv[1]) gives the pointer size, not the
+     string length (use strlen), that argv[1] == "t" compares addresses,
+     not text, and that my printf messages were missing \n. It explained
+     switching on argv[1][0], and what load_image receives (argv[3] as a
+     file path string) and gets back from read_bmp, without writing the
+     function for me. I checked the review by compiling with
+     gcc -Wall -Wextra, which gave the same warnings.
