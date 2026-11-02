@@ -69,8 +69,8 @@ void free_image(Image_Struct *image){
     image->image_array = NULL;
 }
 
-void allocate_templates(Template_Library *templates, int *num_templates){
-    templates->num_templates = *num_templates;
+void allocate_templates(Template_Library *templates, int num_templates){
+    templates->num_templates = num_templates;
     templates->bytes = malloc(templates->num_templates * 128 * sizeof(unsigned char));
     malloc_memory_check(templates->bytes);
 }
@@ -94,9 +94,9 @@ int read_templates(Template_Library *templates, char *filename){
         return 1;
     }
     templates->num_templates = count;
-    unsigned char size_t = templates->num_templates;
-    allocate_templates(templates, &templates->num_templates);
-    if(fread(templates->bytes, sizeof(unsigned char), size_t * 128, file) != templates->num_templates * 128){
+    size_t expected = (size_t)templates->num_templates * 128; // type size_t, variable "expected"
+    allocate_templates(templates, templates->num_templates);
+    if(fread(templates->bytes, sizeof(unsigned char), expected, file) != expected){
         free_templates(templates);
         fclose(file);
         return 1;
@@ -106,8 +106,8 @@ int read_templates(Template_Library *templates, char *filename){
 }
 
 
-void print_template(Template_Library *templates, int *index){
-    unsigned char *template = templates->bytes + (*index * 128);
+void print_template(Template_Library *templates, int index){
+    unsigned char *template = templates->bytes + (index * 128);
     printf("Template data:\n");
     // loop the y-axis
     for(int i = 31; i >= 0; i--){
@@ -124,7 +124,7 @@ void print_template(Template_Library *templates, int *index){
 }
 /*////// Main Mode Functions \\\\\\*/
 
-int template_mode(Template_Library *templates, int *template_index){
+int template_mode(Template_Library *templates, int template_index){
     //check if the template index is valid
     
     
