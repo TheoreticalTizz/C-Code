@@ -10,15 +10,22 @@ typedef struct {
     unsigned char** image_array;
 } Image_Struct;
 
+typedef struct {
+    int num_templates; //number of templates
+    unsigned char *bytes; //pointer to the template bytes N x 128 bytes
+} Template_Library;
+
 //Function Call
 void load_image(char *location, Image_Struct *image_out);
 void check_threshold(void);
-void template_mode(void);
-void list_mode(void);
-void connection_mode(void);
+void template_mode(Template_Library *templates, char *image_location);
+void list_mode(Image_Struct *image);
+void connection_mode(Image_Struct *image);
 unsigned char ** load_array(Bmp *image);
 void malloc_memory_check(void *pointer);
 void fill_array(Bmp *image, unsigned char ** array);
 void free_image(Image_Struct *image);
-
+void allocate_templates(Template_Library *templates, int num_templates);
+void free_templates(Template_Library *templates);
+void read_templates(Template_Library *templates, char *filename);
 #endif

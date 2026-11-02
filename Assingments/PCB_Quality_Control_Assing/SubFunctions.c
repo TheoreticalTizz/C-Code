@@ -69,21 +69,66 @@ void free_image(Image_Struct *image){
     image->image_array = NULL;
 }
 
+void allocate_templates(Template_Library *templates, int num_templates){
+    templates->num_templates = num_templates;
+    templates->bytes = malloc(num_templates * 128 * sizeof(unsigned char));
+    malloc_memory_check(templates->bytes);
+}
+
+void free_templates(Template_Library *templates){
+    free(templates->bytes);
+    templates->bytes = NULL;
+    templates->num_templates = 0;
+}
+
+void read_templates(Template_Library *templates, char *filename){
+    FILE *file = fopen(filename, "rb");
+    if(file == NULL){
+        fprintf(stderr, "Error opening template file: %s\n", filename);
+        exit(1);
+    }
+    fread(&templates->num_templates, sizeof(int), 1, file);
+    allocate_templates(templates, templates->num_templates);
+    fread(templates->bytes, sizeof(unsigned char), templates->num_templates * 128, file);
+    fclose(file);
+}
 
 
-
-
-
+void print_template(Template_Library *templates, int index){
+    unsigned char *template = templates->bytes + (index * 128);
+    // loop the y-axis
+    for(int i = 0; i < 32; i++){
+        // Loop the x-axis
+        for(int j = 0; j < 4; j++){
+            //loop 8 bit pixle
+            for(int k = 0; k < 8; k++){
+                unsigned char bit = (template[i * 4 + j] >> (7 - k)) & 1;
+                printf("%c", bit ? '1' : ' ');
+            }
+        }
+        printf("\n");
+    }
+}
 /*////// Main Mode Functions \\\\\\*/
 
-void template_mode(void){
+void template_mode(Template_Library *templates, char *image_location){
+    //check if the image is valid
+    if(image_location < 0 || image_location >= templates->num_templates){
+        fprintf(stderr, "Error: Template index out of bounds\n");
+        exit(1);
+    }
+    
+
+
+
+
+    //print function
+}
+
+void list_mode(Image_Struct *image){
 
 }
 
-void list_mode(void){
-
-}
-
-void connection_mode(void){
+void connection_mode(Image_Struct *image){
     
 }
