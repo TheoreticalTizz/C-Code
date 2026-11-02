@@ -21,35 +21,36 @@ int main(int argc, char *argv[])
     Image_Struct image;
     Template_Library templates;
     if (read_templates(&templates, argv[2])) {
-        printf("Invalid mode selected!\n");
+        printf("Can't load template file\n");
 
         return 1;
     }
 
     switch (argv[1][0]) {
-    case 't':
+    case 't':{
         // read template file
-        unsigned char *end;
+        char *end;
         long template_index = strtol(argv[3], &end, 10); // Convert the template index to an integer
         if (*end != '\0' || end == argv[3]){
             // leftover character, OR nothing was read at all → invalid input
-            printf("Invalid template index\n");
+            printf("Template index out of range\n");
             free_templates(&templates);
             return 1;
         }
         
         if(template_index < 0 || template_index >= templates.num_templates){
-            printf("Invalid template index\n");
+            printf("Template index out of range\n");
             free_templates(&templates);
             return 1;
         }
         //convert long to int
         int template_index_int = (int)template_index;
         // template mode
-        template_mode(&templates, &template_index_int);
+        template_mode(&templates, template_index_int);
         
         break;
-    case 'l':
+    }
+    case 'l':{
         // load image
         
         load_image(argv[3], &image);
@@ -61,7 +62,8 @@ int main(int argc, char *argv[])
         // free image
         free_image(&image);
         break;
-    case 'c':
+    }
+    case 'c':{
         // load image
         load_image(argv[3], &image);
         // connections mode
@@ -70,7 +72,8 @@ int main(int argc, char *argv[])
         // free image
         free_image(&image);
         break;
-    default:                            // any other single char, e.g. "x"
+    }
+    default:                           // Safety Net incase.
         free_templates(&templates);
         return 1;
     }
