@@ -69,9 +69,9 @@ void free_image(Image_Struct *image){
     image->image_array = NULL;
 }
 
-void allocate_templates(Template_Library *templates, int num_templates){
-    templates->num_templates = num_templates;
-    templates->bytes = malloc(num_templates * 128 * sizeof(unsigned char));
+void allocate_templates(Template_Library *templates, int *num_templates){
+    templates->num_templates = *num_templates;
+    templates->bytes = malloc(templates->num_templates * 128 * sizeof(unsigned char));
     malloc_memory_check(templates->bytes);
 }
 
@@ -94,8 +94,9 @@ int read_templates(Template_Library *templates, char *filename){
         return 1;
     }
     templates->num_templates = count;
-    allocate_templates(templates, templates->num_templates);
-    if(fread(templates->bytes, sizeof(unsigned char), templates->num_templates * 128, file) != templates->num_templates * 128){
+    unsigned char size_t = templates->num_templates;
+    allocate_templates(templates, &templates->num_templates);
+    if(fread(templates->bytes, sizeof(unsigned char), size_t * 128, file) != templates->num_templates * 128){
         free_templates(templates);
         fclose(file);
         return 1;

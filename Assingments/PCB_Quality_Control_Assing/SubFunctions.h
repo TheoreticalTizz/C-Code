@@ -18,14 +18,15 @@ typedef struct {
 //Function Call
 void load_image(char *location, Image_Struct *image_out);
 void check_threshold(void);
-int template_mode(Template_Library *templates, int template_index);
+int template_mode(Template_Library *templates, int *template_index);
 void list_mode(Image_Struct *image);
 void connection_mode(Image_Struct *image);
 unsigned char ** load_array(Bmp *image);
 void malloc_memory_check(void *pointer);
 void fill_array(Bmp *image, unsigned char ** array);
 void free_image(Image_Struct *image);
-void allocate_templates(Template_Library *templates, int num_templates);
+void allocate_templates(Template_Library *templates, int *num_templates);
 void free_templates(Template_Library *templates);
 int read_templates(Template_Library *templates, char *filename);
+void print_template(Template_Library *templates, int *index);
 #endif
