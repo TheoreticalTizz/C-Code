@@ -55,7 +55,7 @@ void fill_array(Bmp *image, unsigned char ** array){//start at bottom left is RE
 
 void malloc_memory_check(void *pointer){
     if(pointer == NULL){
-        fprintf(stderr, "Memory format allocation error\n");
+        printf("Memory format allocation error\n");
         exit(1);
     }
 }
@@ -81,16 +81,17 @@ void free_templates(Template_Library *templates){
     templates->num_templates = 0;
 }
 
-void read_templates(Template_Library *templates, char *filename){
+int read_templates(Template_Library *templates, char *filename){
     FILE *file = fopen(filename, "rb");
     if(file == NULL){
-        fprintf(stderr, "Can't load template file\n");
-        exit(1);
+        printf("Can't load template file\n");
+        return 0;
     }
     fread(&templates->num_templates, sizeof(unsigned char), 1, file);
     allocate_templates(templates, templates->num_templates);
     fread(templates->bytes, sizeof(unsigned char), templates->num_templates * 128, file);
     fclose(file);
+    return 1;
 }
 
 
@@ -115,8 +116,8 @@ void print_template(Template_Library *templates, int index){
 void template_mode(Template_Library *templates, int template_index){
     //check if the template index is valid
     if(template_index < 0 || template_index >= templates->num_templates){
-        fprintf(stderr, "Template index out of range\n");
-        return;
+        printf("Template index out of range\n");
+        return 0;
     }
     
 
@@ -125,7 +126,7 @@ void template_mode(Template_Library *templates, int template_index){
 
     //print function
     print_template(templates, template_index);
-    return;
+    return 1;
 }
 
 void list_mode(Image_Struct *image){
