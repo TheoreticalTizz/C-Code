@@ -84,19 +84,29 @@ void free_templates(Template_Library *templates){
 int read_templates(Template_Library *templates, char *filename){
     FILE *file = fopen(filename, "rb");
     if(file == NULL){
-        printf("Can't load template file\n");
         return 0;
     }
-    fread(&templates->num_templates, sizeof(unsigned char), 1, file);
+    unsigned char count;    // exactly 1 byte, no leftover space
+
+    if (fread(&count, sizeof(unsigned char), 1, file) != 1) {
+        // couldn't even read 1 byte → empty file → close it, return fail
+        fclose(file);
+        return 1;
+    }
+    templates->num_templates = count;
     allocate_templates(templates, templates->num_templates);
-    fread(templates->bytes, sizeof(unsigned char), templates->num_templates * 128, file);
+    if(fread(templates->bytes, sizeof(unsigned char), templates->num_templates * 128, file) != templates->num_templates * 128){
+        free_templates(templates);
+        fclose(file);
+        return 1;
+    }
     fclose(file);
-    return 1;
+    return 0;
 }
 
 
-void print_template(Template_Library *templates, int index){
-    unsigned char *template = templates->bytes + (index * 128);
+void print_template(Template_Library *templates, int *index){
+    unsigned char *template = templates->bytes + (*index * 128);
     printf("Template data:\n");
     // loop the y-axis
     for(int i = 31; i >= 0; i--){
@@ -113,12 +123,9 @@ void print_template(Template_Library *templates, int index){
 }
 /*////// Main Mode Functions \\\\\\*/
 
-void template_mode(Template_Library *templates, int template_index){
+int template_mode(Template_Library *templates, int *template_index){
     //check if the template index is valid
-    if(template_index < 0 || template_index >= templates->num_templates){
-        printf("Template index out of range\n");
-        return 0;
-    }
+    
     
 
 
@@ -126,7 +133,7 @@ void template_mode(Template_Library *templates, int template_index){
 
     //print function
     print_template(templates, template_index);
-    return 1;
+    return 0;
 }
 
 void list_mode(Image_Struct *image){
