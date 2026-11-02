@@ -26,3 +26,55 @@ Make sure to include check point numbers for each entry!
      file path string) and gets back from read_bmp, without writing the
      function for me. I checked the review by compiling with
      gcc -Wall -Wextra, which gave the same warnings.
+
+///DATE: 22/10/2026 8:51 Checkpoint:2\\\
+-(a) Worked on: loading the PCB image and turning it into a 1/0 grid.
+    -Finished (in rough form): load_image, load_array, malloc_memory_check,
+     fill_array
+    -Fixed the mode-selection code from checkpoint 1 (added <string.h>,
+     used strlen() instead of sizeof, added the missing return 1 after
+     "Invalid mode selected!", added \n to the error messages)
+    -Cleaned up some mess
+-(b) Approach / design choices:
+    -read_bmp (scaffold) gives a Bmp struct: width, height and
+     pixels[row][col][RED/GREEN/BLUE], with row 0 = bottom of the image,
+     which matches the assignment's coordinates, so no flipping needed.
+    -Chose a 2D grid (unsigned char **) for the thresholded image so I can
+     use grid[row][col], which matches the spec and bitmap.c's layout.
+     Considered a 1D block (row * width + col), but 2D reads more clearly.
+    -The image size is only known at runtime, so the grid is allocated with
+     malloc in two steps: first a list of row pointers (height of them),
+     then each row (width cells). Modelled on the allocation in read_bmp.
+    -malloc_memory_check(void *) checks every malloc result for NULL; void *
+     lets one function check any pointer type.
+    -fill_array thresholds each pixel: 1 if R + G + B > 381, else 0. Used
+     the sum instead of (R+G+B)/3 > 127 because integer division rounds
+     down, which would wrongly give 0 for sums of 382 and 383.
+    -Made an Image_Struct (height, width, grid) so load_image can hand all
+     three back together through a pointer parameter.
+-(c) Testing / debugging:
+    -Can't run the program yet (main doesn't call main_test), so testing so
+     far is compiling with gcc -Wall -Wextra and fixing the errors.
+    -Bugs found and fixed along the way: "int grid" instead of
+     unsigned char **, using -> on a struct instead of a pointer, returning
+     &grid (address of a local variable) instead of grid, missing includes
+     and prototypes.
+    -Still to fix at this checkpoint: Image_Struct is defined after the
+     prototypes that use it, a missing ; in the struct, one too many * on
+     the grid (unsigned char ***), &argv[3] should be argv[3], and the
+     colour image isn't freed with free_bmp yet.
+    -Planned test: once main works, print the 32x32 grid area at row 61,
+     col 99 of pcb001.bmp; a component outline should show up there.
+-{AI}
+    -Used Claude (Claude Code, connected to my GitHub repo) as a tutor
+     rather than to write the functions. Asked it to explain read_bmp's
+     output (struct vs array, with diagrams), how malloc works, how to
+     allocate a 2D grid with malloc, and whether a 1D or 2D array suits
+     template matching and line tracing. (Its answer: neither is really
+     faster here; pick one for both. I chose 2D.)
+    -After each push, Claude compiled my SubFunctions.c with
+     gcc -Wall -Wextra and explained the errors and warnings (wrong pointer
+     types, struct defined after use, missing semicolon, int * vs void *,
+     signed/unsigned comparisons). I wrote the fixes myself and checked
+     them by recompiling. Claude also suggested a test for the threshold
+     step (above) that I'll run once main is hooked up.
