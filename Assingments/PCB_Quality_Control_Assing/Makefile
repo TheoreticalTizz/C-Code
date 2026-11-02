@@ -3,7 +3,7 @@ CFLAGS=-g -Wall -Wextra
 LIBS=-lm
 TARGET=pcb_check
 SOURCE=Main.c SubFunctions.c bitmap.c
-HEADER=bitmap.h
+HEADER=bitmap.h SubFunctions.h
 
 .PHONY: all clean
 all: $(TARGET)
