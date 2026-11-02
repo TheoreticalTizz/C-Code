@@ -93,11 +93,27 @@ void read_templates(Template_Library *templates, char *filename){
     fclose(file);
 }
 
+
+void print_template(Template_Library *templates, int index){
+    unsigned char *template = templates->bytes + (index * 128);
+    // loop the y-axis
+    for(int i = 0; i < 32; i++){
+        // Loop the x-axis
+        for(int j = 0; j < 4; j++){
+            //loop 8 bit pixle
+            for(int k = 0; k < 8; k++){
+                unsigned char bit = (template[i * 4 + j] >> (7 - k)) & 1;
+                printf("%c", bit ? '1' : ' ');
+            }
+        }
+        printf("\n");
+    }
+}
 /*////// Main Mode Functions \\\\\\*/
 
 void template_mode(Template_Library *templates, char *image_location){
     //check if the image is valid
-    if(image_location > templates->num_templates){
+    if(image_location < 0 || image_location >= templates->num_templates){
         fprintf(stderr, "Error: Template index out of bounds\n");
         exit(1);
     }
