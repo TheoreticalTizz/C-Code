@@ -59,6 +59,21 @@ void malloc_memory_check(void *pointer){
         exit(1);
     }
 }
+
+
+void free_image(Image_Struct *image){
+    for(unsigned int i = 0; i < image->height; i++){
+        free(image->image_array[i]);
+    }
+    free(image->image_array);
+    image->image_array = NULL;
+}
+
+
+
+
+
+
 /*////// Main Mode Functions \\\\\\*/
 
 void template_mode(void){

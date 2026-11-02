@@ -19,5 +19,6 @@ void connection_mode(void);
 unsigned char ** load_array(Bmp *image);
 void malloc_memory_check(void *pointer);
 void fill_array(Bmp *image, unsigned char ** array);
+void free_image(Image_Struct *image);
 
 #endif
