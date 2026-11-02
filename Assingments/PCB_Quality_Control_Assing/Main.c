@@ -13,15 +13,15 @@ int main(int argc, char *argv[])
     }
 
     // Mode //
-    if(strlen(argv[1]) != 1){
+    if(strlen(argv[1]) != 1 || (argv[1][0] != 't' && argv[1][0] != 'l' && argv[1][0] != 'c')){
         printf("Invalid mode selected!\n");
         return 1;
     }
 
     Image_Struct image;
     Template_Library templates;
-    if (!read_templates(&templates, argv[2])) {
-        printf("Can't load template file\n");
+    if (read_templates(&templates, argv[2])) {
+        printf("Invalid mode selected!\n");
 
         return 1;
     }
@@ -29,22 +29,24 @@ int main(int argc, char *argv[])
     switch (argv[1][0]) {
     case 't':
         // read template file
-        char *end;
+        unsigned char *end;
         long template_index = strtol(argv[3], &end, 10); // Convert the template index to an integer
         if (*end != '\0' || end == argv[3]){
             // leftover character, OR nothing was read at all → invalid input
             printf("Invalid template index\n");
+            free_templates(&templates);
             return 1;
         }
         
         if(template_index < 0 || template_index >= templates.num_templates){
-            printf("Template index out of range\n");
+            printf("Invalid template index\n");
+            free_templates(&templates);
             return 1;
         }
         //convert long to int
         int template_index_int = (int)template_index;
         // template mode
-        template_mode(&templates, template_index_int);
+        template_mode(&templates, &template_index_int);
         
         break;
     case 'l':
@@ -69,7 +71,6 @@ int main(int argc, char *argv[])
         free_image(&image);
         break;
     default:                            // any other single char, e.g. "x"
-        printf("Invalid mode selected!\n");
         free_templates(&templates);
         return 1;
     }
