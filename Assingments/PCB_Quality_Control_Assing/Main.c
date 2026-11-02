@@ -1,6 +1,8 @@
 #include <stdio.h>
+#include <string.h>
 #include "bitmap.h"
 #include "SubFunctions.h"
+
 int main(int argc, char *argv[]) 
 {
     if (argc != 4){
@@ -26,11 +28,20 @@ int main(int argc, char *argv[])
         load_image(argv[3], &image);
     
         // list mode
+
+
+
+        // free image
+        free_image(&image);
         break;
     case 'c':
         // load image
-    
+        load_image(argv[3], &image);
         // connections mode
+
+
+        // free image
+        free_image(&image);
         break;
     default:                            // any other single char, e.g. "x"
         printf("Invalid mode selected!\n");
