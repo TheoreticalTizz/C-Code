@@ -11,7 +11,7 @@ int main(int argc, char *argv[])
 
     }
 
-    Image_Struct image;
+    
     // Mode //
     if(strlen(argv[1]) != 1){
         printf("Invalid mode selected!\n");
@@ -19,12 +19,16 @@ int main(int argc, char *argv[])
     }
     switch (argv[1][0]) {
     case 't':
-
+        // read template file
+        Template_Library templates;
+        read_templates(&templates, argv[2]);
+        
         // template mode
+        template_mode(&templates, argv[3]);
         break;
     case 'l':
         // load image
-
+        Image_Struct image;
         load_image(argv[3], &image);
     
         // list mode
@@ -36,6 +40,7 @@ int main(int argc, char *argv[])
         break;
     case 'c':
         // load image
+        Image_Struct image;
         load_image(argv[3], &image);
         // connections mode
 
