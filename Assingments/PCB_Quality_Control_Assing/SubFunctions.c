@@ -84,7 +84,7 @@ void free_templates(Template_Library *templates){
 int read_templates(Template_Library *templates, char *filename){
     FILE *file = fopen(filename, "rb");
     if(file == NULL){
-        return 0;
+        return 1;
     }
     unsigned char count;    // exactly 1 byte, no leftover space
 

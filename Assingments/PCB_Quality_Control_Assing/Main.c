@@ -20,7 +20,7 @@ int main(int argc, char *argv[])
 
     Image_Struct image;
     Template_Library templates;
-    if (!read_templates(&templates, argv[2])) {
+    if (read_templates(&templates, argv[2])) {
         printf("Can't load template file\n");
 
         return 1;
