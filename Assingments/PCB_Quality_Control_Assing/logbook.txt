@@ -78,3 +78,76 @@ Make sure to include check point numbers for each entry!
      signed/unsigned comparisons). I wrote the fixes myself and checked
      them by recompiling. Claude also suggested a test for the threshold
      step (above) that I'll run once main is hooked up.
+
+     ///DATE: 02/11/2026 ??:?? Checkpoint:3\\\
+-(a) Worked on: project setup, freeing the image, loading the template
+ file and template mode ('t'), plus all the argument/mode/file error
+ messages.
+    -Moved main_test into Main.c's main() and created SubFunctions.h for
+     the structs and prototypes (with an include guard). Added a Makefile
+     (gcc -Wall -Wextra) to build Main.c, SubFunctions.c and bitmap.c into
+     pcb_check.
+    -Wrote free_image (frees each row, then the row list, then sets the
+     pointer to NULL). Only called in 'l' and 'c', since 't' never loads
+     an image.
+    -Created a Template_Library struct (num_templates + a pointer to the
+     N x 128 template bytes), plus allocate_templates, free_templates,
+     read_templates and print_template.
+    -Finished template mode: ./pcb_check t <file> <index> prints the
+     template.
+-(b) Approach / design choices:
+    -Template file format: byte 0 is N (1 byte), then N blocks of 128
+     bytes. Each byte holds 8 pixels (most significant bit = leftmost
+     pixel), 4 bytes per row, bottom row first. N is read into an
+     unsigned char first and then copied into the int, because reading
+     1 byte straight into an int left 3 bytes of garbage (this caused a
+     segfault).
+    -print_template finds template k at bytes + k*128 and loops rows from
+     31 DOWN to 0 (top row printed first) with a signed int so the loop
+     ends. Each bit is taken with (byte >> (7 - k)) & 1 and printed as
+     '1' or ' '.
+    -Error handling: read_templates returns 0 on success / 1 on failure,
+     the same convention as main's return codes. On failure it closes the
+     file and frees its own partial allocation, so main only prints the
+     spec message and returns. Both freads are checked against the number
+     of items asked for (size_t expected = N * 128), so empty or truncated
+     files give "Can't load template file".
+    -Order of checks matches the spec: argument count -> mode (length 1
+     AND one of t/l/c) -> template file -> template index.
+    -Index from argv[3] is converted with strtol into a long. The end
+     pointer rejects non-numbers ("abc", "2x", ""), and the range check
+     (0 to N-1) is done on the long before casting to int, so huge inputs
+     like 4294967298 can't wrap into a valid index.
+    -Wrapped each switch case in { } so declaring variables in a case is
+     valid C. free_templates is called on every exit path after the
+     templates are loaded.
+-(c) Testing / debugging:
+    -Compared 't templates/temp001.bin 2' line by line against the
+     expected output: exact match. Also tested index 7 (last valid).
+    -Error cases tested: no args, mode 'x', mode 'tt', missing template
+     file, empty template file, truncated template file, index 8, -1,
+     abc and 4294967298. All print the exact spec messages.
+    -Bugs found and fixed: reading N as 4 bytes (wrong value, then a
+     segfault when tested with valgrind), free_image running in 't' mode
+     on an uninitialised image, error messages going to stderr (tests
+     read stdout), duplicate/wrong error messages, the template file
+     being checked before the mode, memory leaks on the index error paths
+     (valgrind: 1,024 bytes lost), a variable accidentally named size_t,
+     and int * parameters where plain int was enough.
+    -Valgrind on 't', 'c', and the error paths: "All heap blocks were
+     freed -- no leaks are possible", 0 errors.
+-{AI}
+    -Used Claude (Claude Code, connected to my GitHub repo) to generate
+     the Makefile and SubFunctions.h (my existing struct and prototypes
+     moved into a header). I checked both by building with make. The
+     rest of the code I wrote myself.
+    -Asked Claude to explain: why the template struct needs a pointer
+     rather than an int, that N is byte 0 of the file (not file size /
+     128), that each byte holds 8 pixels, how fread's return value shows a
+     short read, how strtol's end pointer works, and why strtol returns
+     long rather than int. It showed short example snippets for the
+     unsigned char read and the strtol end-pointer check, which I used.
+    -After each push Claude compiled my code with gcc -Wall -Wextra, ran
+     the test cases above and ran valgrind, then explained the errors.
+     I made the fixes myself and Claude re-tested each push until all
+     't' mode cases matched the spec.

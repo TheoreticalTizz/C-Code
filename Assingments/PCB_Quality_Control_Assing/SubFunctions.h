@@ -15,6 +15,12 @@ typedef struct {
     unsigned char *bytes; //pointer to the template bytes N x 128 bytes
 } Template_Library;
 
+typedef struct {
+    int row;
+    int col;
+    int template_index;
+    int num_found; //number of templates found
+} Template_Location;
 //Function Call
 void load_image(char *location, Image_Struct *image_out);
 void check_threshold(void);
@@ -29,4 +35,7 @@ void allocate_templates(Template_Library *templates, int num_templates);
 void free_templates(Template_Library *templates);
 int read_templates(Template_Library *templates, char *filename);
 void print_template(Template_Library *templates, int index);
+void increase_template_memory(Template_Library *templates, int new_num_templates);
+void template_search(Image_Struct *image, Template_Library *templates, Template_Location *temp_location);
+void print_found_templates(Template_Location *temp_location);
 #endif

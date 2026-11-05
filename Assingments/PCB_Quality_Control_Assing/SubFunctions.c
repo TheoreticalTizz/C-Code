@@ -122,13 +122,46 @@ void print_template(Template_Library *templates, int index){
         printf("\n");
     }
 }
+void increase_template_memory(Template_Library *templates, int new_num_templates){
+    unsigned char *new_bytes = malloc(new_num_templates * 128 * sizeof(unsigned char));
+    malloc_memory_check(new_bytes);
+    memcpy(new_bytes, templates->bytes, templates->num_templates * 128 * sizeof(unsigned char));
+    free(templates->bytes);
+    templates->bytes = new_bytes;
+    templates->num_templates = new_num_templates;
+}
+
+void template_search(Image_Struct *image, Template_Library *templates, Template_Location *temp_location){
+    //loop row from 0 to (height - 32):
+    for(int i = 0; i <= image->height - 32; i++){
+        //loop col from 0 to (width - 32)
+        for(int j = 0; j <= image->width - 32; j++){
+            //loop through templates t from 0 to N-1:
+            for(int t = 0; t < templates->num_templates; t++){
+                //check if the template matches
+                if(check_template_match(image, templates, t, i, j)){
+                    //add memory to store the location of the template
+                    increase_template_memory(templates, templates->num_templates + 1);
+                    temp_location->row = i;
+                    temp_location->col = j;
+                    temp_location->template_index = t;
+                }
+            }
+        }
+    }
+}
+
+void print_found_templates(Template_Location *temp_location){
+    printf("Found %d compontents:\n", temp_location->num_found);
+    //loop through all templates
+    for(/* condition */){
+        printf("type: %d, row: %d, column: %d\n", temp_location->template_index, temp_location->row, temp_location->col);
+    }
+}
 /*////// Main Mode Functions \\\\\\*/
 
 int template_mode(Template_Library *templates, int template_index){
-    //check if the template index is valid
-    
-    
-
+ 
 
 
 
@@ -137,8 +170,11 @@ int template_mode(Template_Library *templates, int template_index){
     return 0;
 }
 
-void list_mode(Image_Struct *image){
-
+void list_mode(Image_Struct *image, Template_Library *templates){
+    
+    Template_Location temp_location;
+    template_search(image, templates, &temp_location);
+    print_found_templates(&temp_location);
 }
 
 void connection_mode(Image_Struct *image){
