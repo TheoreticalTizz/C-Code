@@ -16,10 +16,16 @@ typedef struct {
 } Template_Library;
 
 typedef struct {
+    int num_found;
+    int capacity; //capacity of the locations array
+    array items[Template_Location]; //array of template locations
+} Template_Location_List;
+
+typedef struct {
     int row;
     int col;
     int template_index;
-    int num_found; //number of templates found
+    int *match;
 } Template_Location;
 //Function Call
 void load_image(char *location, Image_Struct *image_out);
