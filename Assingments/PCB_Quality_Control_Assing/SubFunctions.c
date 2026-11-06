@@ -131,7 +131,16 @@ void increase_template_memory(Template_Library *templates, int new_num_templates
     templates->num_templates = new_num_templates;
 }
 
-void template_search(Image_Struct *image, Template_Library *templates, Template_Location *temp_location){
+void increase_template_location_memory(Template_Location_List *temp_list, int new_capacity){
+    Template_Location *new_items = malloc(new_capacity * sizeof(Template_Location)); //Double the capacity
+    malloc_memory_check(new_items);
+    memcpy(new_items, temp_list->items, temp_list->num_found * sizeof(Template_Location));
+    free(temp_list->items);
+    temp_list->items = new_items;
+    temp_list->capacity = new_capacity;
+}
+
+void template_search(Image_Struct *image, Template_Library *templates, Template_Location_List *temp_list){
     //loop row from 0 to (height - 32):
     for(int i = 0; i <= image->height - 32; i++){
         //loop col from 0 to (width - 32)
@@ -141,23 +150,27 @@ void template_search(Image_Struct *image, Template_Library *templates, Template_
                 //check if the template matches
                 if(check_template_match(image, templates, t, i, j)){
                     //add memory to store the location of the template
-                    increase_template_memory(templates, templates->num_templates + 1);
-                    temp_location->row = i;
-                    temp_location->col = j;
-                    temp_location->template_index = t;
+                    if(temp_list->num_found >= temp_list->capacity){
+                        increase_template_location_memory(temp_list, temp_list->capacity * 2);
+                    }
+                    temp_list->items[temp_list->num_found].row = i;
+                    temp_list->items[temp_list->num_found].col = j;
+                    temp_list->items[temp_list->num_found].template_index = t;
+                    temp_list->num_found++;
                 }
             }
         }
     }
 }
 
-void print_found_templates(Template_Location *temp_location){
-    printf("Found %d compontents:\n", temp_location->num_found);
+void print_found_templates(Template_Location_List *temp_list){
+    printf("Found %d components:\n", temp_list->num_found);
     //loop through all templates
-    for(/* condition */){
-        printf("type: %d, row: %d, column: %d\n", temp_location->template_index, temp_location->row, temp_location->col);
+    for(int i = 0; i < temp_list->num_found; i++){
+        printf("type: %d, row: %d, column: %d\n", temp_list->items[i].template_index, temp_list->items[i].row, temp_list->items[i].col);
     }
 }
+
 /*////// Main Mode Functions \\\\\\*/
 
 int template_mode(Template_Library *templates, int template_index){
@@ -172,9 +185,14 @@ int template_mode(Template_Library *templates, int template_index){
 
 void list_mode(Image_Struct *image, Template_Library *templates){
     
-    Template_Location temp_location;
-    template_search(image, templates, &temp_location);
-    print_found_templates(&temp_location);
+    Template_Location_List temp_list;
+    temp_list.items = NULL;
+    temp_list.num_found = 0;
+    temp_list.capacity = 0;
+    increase_template_location_memory(&temp_list, 10); // Initialize with capacity for 10 items
+    template_search(image, templates, &temp_list);
+    print_found_templates(&temp_list);
+    free(temp_list.items); // Free the allocated memory
 }
 
 void connection_mode(Image_Struct *image){
