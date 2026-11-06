@@ -15,18 +15,19 @@ typedef struct {
     unsigned char *bytes; //pointer to the template bytes N x 128 bytes
 } Template_Library;
 
-typedef struct {
-    int num_found;
-    int capacity; //capacity of the locations array
-    array items[Template_Location]; //array of template locations
-} Template_Location_List;
-
+// ONE found component
 typedef struct {
     int row;
     int col;
-    int template_index;
-    int *match;
+    int template_index;      // the "type" in the output
 } Template_Location;
+
+// The LIST of all found components
+typedef struct {
+    Template_Location *items;   // pointer to an array of Template_Location
+    int num_found;              // how many are stored so far
+    int capacity;               // how many fit before it has to grow
+} Template_Location_List;
 //Function Call
 void load_image(char *location, Image_Struct *image_out);
 void check_threshold(void);
@@ -42,6 +43,7 @@ void free_templates(Template_Library *templates);
 int read_templates(Template_Library *templates, char *filename);
 void print_template(Template_Library *templates, int index);
 void increase_template_memory(Template_Library *templates, int new_num_templates);
-void template_search(Image_Struct *image, Template_Library *templates, Template_Location *temp_location);
-void print_found_templates(Template_Location *temp_location);
+void increase_template_location_memory(Template_Location_List *temp_list, int new_capacity);
+void template_search(Image_Struct *image, Template_Library *templates, Template_Location_List *temp_list);
+void print_found_templates(Template_Location_List *temp_list);
 #endif
