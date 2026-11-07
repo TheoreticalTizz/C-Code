@@ -1,6 +1,11 @@
 Use this file to keep your log (see assignment instructions above).
 Make sure to include check point numbers for each entry!
 
+Development history (all commits with timestamps):
+https://github.com/TheoreticalTizz/C-Code/tree/main/Assingments/PCB_Quality_Control_Assing
+The repository is private due to assingment privacy for the duration; I can give a marker access on request
+(GitHub username needed).
+
 ///DATE: 22/10/2026 7:40 Checkpoint:1\\\
 -Moved ervything over to VS studios
 -Coded the main logic
@@ -151,3 +156,102 @@ Make sure to include check point numbers for each entry!
      the test cases above and ran valgrind, then explained the errors.
      I made the fixes myself and Claude re-tested each push until all
      't' mode cases matched the spec.
+
+     ///DATE: 06/11/2026 Checkpoint: none (see note)\\\
+-NOTE: this work was done in VS Code and pushed to GitHub (commits
+ 5c4b765, 0f01bae, c6d75b6). It was not copied into Ed until the next
+ session, so its first Ed checkpoint is the one in the 07/11 entry.
+-(a) Worked on: starting list mode ('l'), planning how to store the
+ components found.
+    -Wrote the outline of template_search: loop rows 0 to H-32, columns
+     0 to W-32, then every template, so the matches come out in the order
+     the spec wants (by row, then column) without sorting.
+    -Wrote print_found_templates ("Found N components:" then one line per
+     component).
+-(b) Approach / design choices:
+    -My first version grew the template LIBRARY each time a match was
+     found, which would have corrupted the templates. I changed it to
+     grow a separate list of results instead.
+    -Split the data into two structs: Template_Location (one match: row,
+     col, template_index) and Template_Location_List (pointer to an array
+     of matches + num_found + capacity), the same pattern as
+     Template_Library.
+    -increase_template_location_memory doubles the capacity when the list
+     is full.
+-(c) Testing / debugging:
+    -Did not compile yet (check_template_match not written), so testing
+     was compiling with gcc -Wall -Wextra and fixing the type errors:
+     struct order in the header, invalid array syntax in the struct, and
+     an out-of-date list_mode prototype.
+-{AI}
+    -Asked Claude to review my approach to list mode. It spotted that I
+     was growing the template library instead of a results list, and that
+     one struct was trying to be both "one match" and "the list". It
+     explained the two-struct design with diagrams; I wrote the structs
+     and the growing/printing code myself.
+
+
+///DATE: 07/11/2026 8:08 Checkpoint: 4-12\\\
+-(a) Worked on: finishing list mode ('l'), getting the Ed build working,
+ and all of check connections mode ('c'). All visible Ed tests pass.
+    -Wrote check_template_match: compares the 32x32 template bits
+     (same bit extraction as print_template) with image_array[row+r]
+     [col+c], and returns 0 at the first mismatch.
+    -Set up Ed's build: Ed uses src/ and include/ folders, so I made an
+     Ed Makefile using $(wildcard src/*.c) and -Iinclude -Isrc, and
+     renamed SubFunction.h to SubFunctions.h to match my #include.
+    -Wrote connection mode: block_component, neighbour_check, bound_check,
+     the flood fill, the connection check and the printing.
+-(b) Approach / design choices:
+    -After the component search, every pixel inside a component box is
+     set to PIXEL_BLOCKED (#define PIXEL_OFF 0, PIXEL_ON 1, PIXEL_BLOCKED
+     2) directly in image_array. Then "can I step here?" is just
+     grid == PIXEL_ON, which rejects both bare board and component boxes.
+     No second grid needed.
+    -Flood fill uses a queue (Flood_Fill_Queue: visited grid, an array of
+     Pixel_Position, front and rear), not recursion, so long traces can't
+     overflow the stack. The queue has H*W slots, since each pixel is
+     added at most once.
+    -For each component A: clear visited, add the 1-pixels in the ring
+     just outside A's box (rows row-1 and row+32, columns col-1 and
+     col+32) using neighbour_check, run the queue loop over the 4
+     neighbours, then check every other component's ring for visited
+     pixels.
+    -Instead of an L x L connection table, I used one row
+     (connected_components[]) per component and printed it straight
+     away, since the output goes in component order anyway. Less memory
+     and no 2D allocation.
+    -neighbour_check and bound_check do the bounds check FIRST (&&
+     short-circuits), so components on the image edge are safe.
+-(c) Testing / debugging:
+    -'l' on pcb001 and pcb002 and 'c' on both images: exact match with
+     the spec's expected output. Also tested an extra image with a
+     component at row 0, column 0 (edge case).
+    -Bugs found and fixed: check_template_match declared void while
+     returning 0/1; unsigned underflow in the loop limits (height - 32);
+     block_component looping over the whole image instead of 32x32;
+     Pixel_Position defined after the struct that used it; the component
+     list being freed inside list_mode before 'c' could use it; reading
+     outside the grid for edge components (segfault on the edge-case
+     image) because visited[] was read before the bounds check; a
+     copy-paste error that checked component A's own ring (made every
+     component look connected to everything); "nothing" being decided by
+     rear == 0 instead of whether any connection was printed; and
+     "component" needing a capital C.
+    -Valgrind on all modes, the edge case and the error paths: 0 errors,
+     no leaks.
+    -Ed: all visible test cases pass.
+-{AI}
+    -Asked Claude to explain the 'c' mode problem: what "connected" means,
+     the touching ring, and flood fill with a queue (walked through a
+     small example by hand). It also produced the Ed Makefile and
+     diagnosed the Ed build errors (missing Makefile, src/include layout,
+     header name mismatch, an old SubFunctions.c in Ed).
+    -I designed and wrote the code myself. Using PIXEL_BLOCKED in the
+     image grid and the one-row connected_components array were my ideas;
+     Claude suggested the #define names and that Part B could reuse
+     neighbour_check.
+    -After each push Claude compiled my code, diffed the output against
+     the expected results, made the edge-case test image, and ran
+     valgrind, then explained what was wrong. It found the && order bug
+     and the A/C copy-paste bug that way. I made all the fixes.
