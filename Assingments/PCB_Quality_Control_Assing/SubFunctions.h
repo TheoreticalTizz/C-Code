@@ -6,6 +6,8 @@
 #define PIXEL_OFF     0
 #define PIXEL_ON      1
 #define PIXEL_BLOCKED 2   // inside a component box
+#define COMPONENT_SIZE 32
+#define COLOUR_THRESHOLD 381
 
 //Thresholded image: image_array[row][col] is 1 (bright) or 0 (dark)
 typedef struct {
