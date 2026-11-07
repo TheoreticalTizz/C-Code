@@ -184,7 +184,7 @@ void print_found_templates(Template_Location_List *temp_list){
     }
 }
 
-void block_componant(Image_Struct *image, Template_Location *location){
+void block_component(Image_Struct *image, Template_Location *location){
     //loop row from 0 to (height - 32):
     for(int i = 0; i <= 31; i++){
         //loop col from 0 to (width - 32)
@@ -196,7 +196,7 @@ void block_componant(Image_Struct *image, Template_Location *location){
 
 void neighbour_check(Image_Struct *image, Flood_Fill_Queue *flood_fill, int row, int col){
     //check if the pixel is within the image bounds
-    if(row < 0 || row >= (int)image->height || col < 0 || col >= (int)image->width){
+    if(bound_check(image, row, col)){
         return;
     }
     //check if the pixel is already visited or blocked
@@ -209,6 +209,13 @@ void neighbour_check(Image_Struct *image, Flood_Fill_Queue *flood_fill, int row,
     flood_fill->queue[flood_fill->rear].row = row;
     flood_fill->queue[flood_fill->rear].col = col;
     flood_fill->rear++;
+}
+
+int bound_check(Image_Struct *image, int row, int col){
+    if(row < 0 || row >= (int)image->height || col < 0 || col >= (int)image->width){
+        return 1; // Out of bounds
+    }
+    return 0; // In bounds
 }
 
 /*////// Main Mode Functions \\\\\\*/
@@ -265,33 +272,14 @@ void connection_mode(Image_Struct *image, Template_Library *templates){
         //loop through the touching ring of component A
         for(int k = 0; k < 32; k++){
             //top row
-            if(image->image_array[temp_list.items[a].row - 1][temp_list.items[a].col + k] == PIXEL_ON){
-                flood_fill.queue[flood_fill.rear].row = temp_list.items[a].row - 1;
-                flood_fill.queue[flood_fill.rear].col = temp_list.items[a].col + k;
-                flood_fill.visited[temp_list.items[a].row - 1][temp_list.items[a].col + k] = 1;
-                flood_fill.rear++;
-            }
+            neighbour_check(image, &flood_fill, temp_list.items[a].row + 32, temp_list.items[a].col + k);
             //bottom row
-            if(image->image_array[temp_list.items[a].row + 32][temp_list.items[a].col + k] == PIXEL_ON){
-                flood_fill.queue[flood_fill.rear].row = temp_list.items[a].row + 32;
-                flood_fill.queue[flood_fill.rear].col = temp_list.items[a].col + k;
-                flood_fill.visited[temp_list.items[a].row + 32][temp_list.items[a].col + k] = 1;
-                flood_fill.rear++;
-            }
+            neighbour_check(image, &flood_fill, temp_list.items[a].row - 1,  temp_list.items[a].col + k);
             //left column
-            if(image->image_array[temp_list.items[a].row + k][temp_list.items[a].col - 1] == PIXEL_ON){
-                flood_fill.queue[flood_fill.rear].row = temp_list.items[a].row + k;
-                flood_fill.queue[flood_fill.rear].col = temp_list.items[a].col - 1;
-                flood_fill.visited[temp_list.items[a].row + k][temp_list.items[a].col - 1] = 1;
-                flood_fill.rear++;
-            }
+            neighbour_check(image, &flood_fill, temp_list.items[a].row + k, temp_list.items[a].col - 1);
             //right column
-            if(image->image_array[temp_list.items[a].row + k][temp_list.items[a].col + 32] == PIXEL_ON){
-                flood_fill.queue[flood_fill.rear].row = temp_list.items[a].row + k;
-                flood_fill.queue[flood_fill.rear].col = temp_list.items[a].col + 32;
-                flood_fill.visited[temp_list.items[a].row + k][temp_list.items[a].col + 32] = 1;
-                flood_fill.rear++;
-            }
+            neighbour_check(image, &flood_fill, temp_list.items[a].row + k, temp_list.items[a].col + 32);
+
         }
         //C) run the queue loop
         while(flood_fill.front < flood_fill.rear){
@@ -314,22 +302,22 @@ void connection_mode(Image_Struct *image, Template_Library *templates){
             int connected = 0;
             for(int k = 0; k < 32; k++){
                 //top row
-                if(flood_fill.visited[temp_list.items[c].row - 1][temp_list.items[c].col + k]){
+                if(flood_fill.visited[temp_list.items[c].row + 32][temp_list.items[c].col + k] && !bound_check(image, temp_list.items[c].row + 32, temp_list.items[c].col + k)){
                     connected = 1;
                     break;
                 }
                 //bottom row
-                if(flood_fill.visited[temp_list.items[c].row + 32][temp_list.items[c].col + k]){
+                if(flood_fill.visited[temp_list.items[c].row - 1][temp_list.items[c].col + k] && !bound_check(image, temp_list.items[c].row - 1, temp_list.items[c].col + k)){
                     connected = 1;
                     break;
                 }
                 //left column
-                if(flood_fill.visited[temp_list.items[c].row + k][temp_list.items[c].col - 1]){
+                if(flood_fill.visited[temp_list.items[c].row + k][temp_list.items[c].col - 1] && !bound_check(image, temp_list.items[c].row + k, temp_list.items[c].col - 1)){
                     connected = 1;
                     break;
                 }
                 //right column
-                if(flood_fill.visited[temp_list.items[c].row + k][temp_list.items[c].col + 32]){
+                if(flood_fill.visited[temp_list.items[c].row + k][temp_list.items[c].col + 32] && !bound_check(image, temp_list.items[c].row + k, temp_list.items[c].col + 32)){
                     connected = 1;
                     break;
                 }
@@ -338,9 +326,23 @@ void connection_mode(Image_Struct *image, Template_Library *templates){
                 connected_components[c] = 1;
             }
         }
+        //Print the connections
+        printf("component %d connected to", a);
+        for(int c = 0; c < temp_list.num_found; c++){
+            if(connected_components[c]){
+                printf(" %d", c);
+            }
+        }
+        printf("\n");
     }
 
-    //Print the connections
-    
+
+
     //Free the flood fill memory
+    free(flood_fill.queue);
+    for(int i = 0; i < image->height; i++){
+        free(flood_fill.visited[i]);
+    }
+    free(flood_fill.visited);
+    free(temp_list.items);
 }
