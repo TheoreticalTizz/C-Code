@@ -34,6 +34,11 @@ typedef struct {
 } Template_Location_List;
 
 typedef struct{
+    int row;
+    int col;
+}Pixel_Position;
+
+typedef struct{
     unsigned char **visited; //2D array of visited pixels
     Pixel_Position *queue; //1D array of pixels to be visited
     Pixel_Position *component_checked; //pointer to the front of the queue
@@ -41,10 +46,7 @@ typedef struct{
     int rear; //rear of the queue
 }Flood_Fill_Queue;
 
-typedef struct{
-    int row;
-    int col;
-}Pixel_Position;
+
 //Function Call
 void load_image(char *location, Image_Struct *image_out);
 void check_threshold(void);
@@ -63,4 +65,6 @@ void increase_template_location_memory(Template_Location_List *temp_list, int ne
 void template_search(Image_Struct *image, Template_Library *templates, Template_Location_List *temp_list);
 void print_found_templates(Template_Location_List *temp_list);
 int check_template_match(Image_Struct *image, Template_Library *templates, int template_index, int row, int col);
+void block_component(Image_Struct *image, Template_Location *component);
+void neighbour_check(Image_Struct *image, Flood_Fill_Queue *flood_fill, int row, int col);
 #endif
