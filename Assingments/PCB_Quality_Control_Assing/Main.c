@@ -51,6 +51,7 @@ int main(int argc, char *argv[])
         break;
     }
     case 'l':{
+        Template_Location_List temp_list;
         // load image
         
         load_image(argv[3], &image);
