@@ -185,7 +185,7 @@ void print_found_templates(Template_Location_List *temp_list){
 }
 
 void block_component(Image_Struct *image, Template_Location *location){
-    //loop row from 0 to (height - 32):
+    //loop row from 0 to 32
     for(int i = 0; i <= 31; i++){
         //loop col from 0 to (width - 32)
         for(int j = 0; j <= 31; j++){
@@ -248,7 +248,7 @@ void connection_mode(Image_Struct *image, Template_Library *templates){
     Flood_Fill_Queue flood_fill;
     flood_fill.visited = malloc(image->height * sizeof(unsigned char *));
     malloc_memory_check(flood_fill.visited);
-    for(int i = 0; i < image->height; i++){
+    for(unsigned int i = 0; i < image->height; i++){
         flood_fill.visited[i] = malloc(image->width * sizeof(unsigned char));
         malloc_memory_check(flood_fill.visited[i]);
     }
@@ -263,7 +263,7 @@ void connection_mode(Image_Struct *image, Template_Library *templates){
     //For each component A:
     for(int a = 0; a < temp_list.num_found; a++){
         //A) clear visited (all 0), and set front = back = 0
-        for(int i = 0; i < image->height; i++){
+        for(unsigned int i = 0; i < image->height; i++){
             memset(flood_fill.visited[i], 0, image->width * sizeof(unsigned char));
         }
         flood_fill.front = 0;
@@ -302,22 +302,22 @@ void connection_mode(Image_Struct *image, Template_Library *templates){
             int connected = 0;
             for(int k = 0; k < 32; k++){
                 //top row
-                if(flood_fill.visited[temp_list.items[c].row + 32][temp_list.items[c].col + k] && !bound_check(image, temp_list.items[c].row + 32, temp_list.items[c].col + k)){
+                if(!bound_check(image, temp_list.items[a].row - 1, temp_list.items[a].col + k) && flood_fill.visited[temp_list.items[a].row - 1][temp_list.items[a].col + k]){
                     connected = 1;
                     break;
                 }
                 //bottom row
-                if(flood_fill.visited[temp_list.items[c].row - 1][temp_list.items[c].col + k] && !bound_check(image, temp_list.items[c].row - 1, temp_list.items[c].col + k)){
+                if(!bound_check(image, temp_list.items[c].row - 1, temp_list.items[c].col + k) && flood_fill.visited[temp_list.items[c].row - 1][temp_list.items[c].col + k]){
                     connected = 1;
                     break;
                 }
                 //left column
-                if(flood_fill.visited[temp_list.items[c].row + k][temp_list.items[c].col - 1] && !bound_check(image, temp_list.items[c].row + k, temp_list.items[c].col - 1)){
+                if(!bound_check(image, temp_list.items[c].row + k, temp_list.items[c].col - 1) && flood_fill.visited[temp_list.items[c].row + k][temp_list.items[c].col - 1]){
                     connected = 1;
                     break;
                 }
                 //right column
-                if(flood_fill.visited[temp_list.items[c].row + k][temp_list.items[c].col + 32] && !bound_check(image, temp_list.items[c].row + k, temp_list.items[c].col + 32)){
+                if(!bound_check(image, temp_list.items[c].row + k, temp_list.items[c].col + 32) && flood_fill.visited[temp_list.items[c].row + k][temp_list.items[c].col + 32]){
                     connected = 1;
                     break;
                 }
@@ -327,7 +327,11 @@ void connection_mode(Image_Struct *image, Template_Library *templates){
             }
         }
         //Print the connections
-        printf("component %d connected to", a);
+        if(flood_fill.rear == 0){
+            printf("Component %d connected to nothing\n", a);
+            continue;
+        }
+        printf("Component %d connected to", a);
         for(int c = 0; c < temp_list.num_found; c++){
             if(connected_components[c]){
                 printf(" %d", c);
@@ -340,7 +344,7 @@ void connection_mode(Image_Struct *image, Template_Library *templates){
 
     //Free the flood fill memory
     free(flood_fill.queue);
-    for(int i = 0; i < image->height; i++){
+    for(unsigned int i = 0; i < image->height; i++){
         free(flood_fill.visited[i]);
     }
     free(flood_fill.visited);
