@@ -42,7 +42,7 @@ void fill_array(Bmp *image, unsigned char ** array){//start at bottom left is RE
     for(unsigned int i =0; i< image->height; i++){
         //itterarte through the x
         for(unsigned int j = 0; j< image->width; j++){
-            if(image->pixels[i][j][RED] + image->pixels[i][j][GREEN] + image->pixels[i][j][BLUE] > 381){
+            if(image->pixels[i][j][RED] + image->pixels[i][j][GREEN] + image->pixels[i][j][BLUE] > COLOUR_THRESHOLD){
                 array[i][j] = 1;
             }
             else{
@@ -110,12 +110,12 @@ void print_template(Template_Library *templates, int index){
     unsigned char *template = templates->bytes + (index * 128);
     printf("Template data:\n");
     // loop the y-axis
-    for(int i = 31; i >= 0; i--){
+    for(int i = COMPONENT_SIZE - 1; i >= 0; i--){
         // Loop the x-axis
-        for(int j = 0; j < 4; j++){
+        for(int j = 0; j < COMPONENT_SIZE / 8; j++){
             //loop 8 bit pixle
             for(int k = 0; k < 8; k++){
-                unsigned char bit = (template[i * 4 + j] >> (7 - k)) & 1;
+                unsigned char bit = (template[i * (COMPONENT_SIZE / 8) + j] >> (7 - k)) & 1;
                 printf("%c", bit ? '1' : ' ');
             }
         }
@@ -141,9 +141,9 @@ void increase_template_location_memory(Template_Location_List *temp_list, int ne
 }
 
 int check_template_match(Image_Struct *image, Template_Library *templates, int template_index, int row, int col){
-    unsigned char *template = templates->bytes + (template_index * 128);
-    for(int i = 0; i < 32; i++){
-        for(int j = 0; j < 32; j++){
+    unsigned char *template = templates->bytes + (template_index * (COMPONENT_SIZE * COMPONENT_SIZE / 8)); // Each template is 128 bytes (32x32 bits)
+    for(int i = 0; i < COMPONENT_SIZE; i++){
+        for(int j = 0; j < COMPONENT_SIZE; j++){
             unsigned char bit = (template[i * 4 + j / 8] >> (7 - (j % 8))) & 1;
             if(bit != image->image_array[row + i][col + j]){
                 return 0; // Not a match
@@ -155,9 +155,9 @@ int check_template_match(Image_Struct *image, Template_Library *templates, int t
 
 void template_search(Image_Struct *image, Template_Library *templates, Template_Location_List *temp_list){
     //loop row from 0 to (height - 32):
-    for(int i = 0; i <= (int)(image->height - 32); i++){
+    for(int i = 0; i <= (int)(image->height - COMPONENT_SIZE); i++){
         //loop col from 0 to (width - 32)
-        for(int j = 0; j <= (int)(image->width - 32); j++){
+        for(int j = 0; j <= (int)(image->width - COMPONENT_SIZE); j++){
             //loop through templates t from 0 to N-1:
             for(int t = 0; t < templates->num_templates; t++){
                 //check if the template matches
@@ -186,9 +186,9 @@ void print_found_templates(Template_Location_List *temp_list){
 
 void block_component(Image_Struct *image, Template_Location *location){
     //loop row from 0 to 32
-    for(int i = 0; i <= 31; i++){
+    for(int i = 0; i <= COMPONENT_SIZE - 1; i++){
         //loop col from 0 to (width - 32)
-        for(int j = 0; j <= 31; j++){
+        for(int j = 0; j <= COMPONENT_SIZE - 1; j++){
             image->image_array[location->row + i][location->col + j] = PIXEL_BLOCKED;
         }
     }
@@ -270,16 +270,15 @@ void connection_mode(Image_Struct *image, Template_Library *templates){
         flood_fill.rear = 0;
         //B) add every PIXEL_ON pixel in A’s touching ring to the queue, marking each visited
         //loop through the touching ring of component A
-        for(int k = 0; k < 32; k++){
+        for(int k = 0; k < COMPONENT_SIZE; k++){
             //top row
-            neighbour_check(image, &flood_fill, temp_list.items[a].row + 32, temp_list.items[a].col + k);
+            neighbour_check(image, &flood_fill, temp_list.items[a].row + COMPONENT_SIZE, temp_list.items[a].col + k);
             //bottom row
             neighbour_check(image, &flood_fill, temp_list.items[a].row - 1,  temp_list.items[a].col + k);
             //left column
             neighbour_check(image, &flood_fill, temp_list.items[a].row + k, temp_list.items[a].col - 1);
             //right column
-            neighbour_check(image, &flood_fill, temp_list.items[a].row + k, temp_list.items[a].col + 32);
-
+            neighbour_check(image, &flood_fill, temp_list.items[a].row + k, temp_list.items[a].col + COMPONENT_SIZE);
         }
         //C) run the queue loop
         while(flood_fill.front < flood_fill.rear){
@@ -302,7 +301,7 @@ void connection_mode(Image_Struct *image, Template_Library *templates){
             int connected = 0;
             for(int k = 0; k < 32; k++){
                 //top row
-                if(!bound_check(image, temp_list.items[a].row - 1, temp_list.items[a].col + k) && flood_fill.visited[temp_list.items[a].row - 1][temp_list.items[a].col + k]){
+                if(!bound_check(image, temp_list.items[c].row + COMPONENT_SIZE, temp_list.items[c].col + k) && flood_fill.visited[temp_list.items[c].row + COMPONENT_SIZE][temp_list.items[c].col + k]){
                     connected = 1;
                     break;
                 }
@@ -317,7 +316,7 @@ void connection_mode(Image_Struct *image, Template_Library *templates){
                     break;
                 }
                 //right column
-                if(!bound_check(image, temp_list.items[c].row + k, temp_list.items[c].col + 32) && flood_fill.visited[temp_list.items[c].row + k][temp_list.items[c].col + 32]){
+                if(!bound_check(image, temp_list.items[c].row + k, temp_list.items[c].col + COMPONENT_SIZE) && flood_fill.visited[temp_list.items[c].row + k][temp_list.items[c].col + COMPONENT_SIZE]){
                     connected = 1;
                     break;
                 }
@@ -326,16 +325,16 @@ void connection_mode(Image_Struct *image, Template_Library *templates){
                 connected_components[c] = 1;
             }
         }
-        //Print the connections
-        if(flood_fill.rear == 0){
-            printf("Component %d connected to nothing\n", a);
-            continue;
-        }
+        int found_connection = 0;
         printf("Component %d connected to", a);
         for(int c = 0; c < temp_list.num_found; c++){
             if(connected_components[c]){
                 printf(" %d", c);
+                found_connection = 1;
             }
+        }
+        if(!found_connection){
+            printf(" nothing");
         }
         printf("\n");
     }
