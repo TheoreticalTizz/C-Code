@@ -140,6 +140,19 @@ void increase_template_location_memory(Template_Location_List *temp_list, int ne
     temp_list->capacity = new_capacity;
 }
 
+void check_template_match(Image_Struct *image, Template_Library *templates, int template_index, int row, int col){
+    unsigned char *template = templates->bytes + (template_index * 128);
+    for(int i = 0; i < 32; i++){
+        for(int j = 0; j < 32; j++){
+            unsigned char bit = (template[i * 4 + j / 8] >> (7 - (j % 8))) & 1;
+            if(bit != image->image_array[row + i][col + j]){
+                return 0; // Not a match
+            }
+        }
+    }
+    return 1; // Match found
+}
+
 void template_search(Image_Struct *image, Template_Library *templates, Template_Location_List *temp_list){
     //loop row from 0 to (height - 32):
     for(int i = 0; i <= image->height - 32; i++){

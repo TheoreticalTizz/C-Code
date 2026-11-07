@@ -32,7 +32,7 @@ typedef struct {
 void load_image(char *location, Image_Struct *image_out);
 void check_threshold(void);
 int template_mode(Template_Library *templates, int template_index);
-void list_mode(Image_Struct *image);
+void list_mode(Image_Struct *image, Template_Library *templates);
 void connection_mode(Image_Struct *image);
 unsigned char ** load_array(Bmp *image);
 void malloc_memory_check(void *pointer);
@@ -46,4 +46,5 @@ void increase_template_memory(Template_Library *templates, int new_num_templates
 void increase_template_location_memory(Template_Location_List *temp_list, int new_capacity);
 void template_search(Image_Struct *image, Template_Library *templates, Template_Location_List *temp_list);
 void print_found_templates(Template_Location_List *temp_list);
+void check_template_match(Image_Struct *image, Template_Library *templates, int template_index, int row, int col);
 #endif
