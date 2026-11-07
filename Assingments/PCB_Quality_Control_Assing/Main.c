@@ -56,7 +56,7 @@ int main(int argc, char *argv[])
         load_image(argv[3], &image);
     
         // list mode
-
+        list_mode(&image, &templates);
 
 
         // free image
