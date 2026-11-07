@@ -42,9 +42,8 @@ void allocate_templates(Template_Library *templates, int num_templates);
 void free_templates(Template_Library *templates);
 int read_templates(Template_Library *templates, char *filename);
 void print_template(Template_Library *templates, int index);
-void increase_template_memory(Template_Library *templates, int new_num_templates);
 void increase_template_location_memory(Template_Location_List *temp_list, int new_capacity);
 void template_search(Image_Struct *image, Template_Library *templates, Template_Location_List *temp_list);
 void print_found_templates(Template_Location_List *temp_list);
-void check_template_match(Image_Struct *image, Template_Library *templates, int template_index, int row, int col);
+int check_template_match(Image_Struct *image, Template_Library *templates, int template_index, int row, int col);
 #endif
