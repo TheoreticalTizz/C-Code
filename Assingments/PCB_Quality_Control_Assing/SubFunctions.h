@@ -35,7 +35,8 @@ typedef struct {
 
 typedef struct{
     unsigned char **visited; //2D array of visited pixels
-    Pixel_Position *queue; //2D array of pixels to be visited
+    Pixel_Position *queue; //1D array of pixels to be visited
+    Pixel_Position *component_checked; //pointer to the front of the queue
     int front; //front of the queue
     int rear; //rear of the queue
 }Flood_Fill_Queue;
@@ -48,7 +49,7 @@ typedef struct{
 void load_image(char *location, Image_Struct *image_out);
 void check_threshold(void);
 int template_mode(Template_Library *templates, int template_index);
-void list_mode(Image_Struct *image, Template_Library *templates);
+void list_mode(Image_Struct *image, Template_Library *templates, Template_Location_List *temp_list);
 void connection_mode(Image_Struct *image, Template_Library *templates);
 unsigned char ** load_array(Bmp *image);
 void malloc_memory_check(void *pointer);

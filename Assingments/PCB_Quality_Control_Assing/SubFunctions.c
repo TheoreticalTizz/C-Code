@@ -194,6 +194,23 @@ void block_componant(Image_Struct *image, Template_Location *location){
     }
 }
 
+void neighbour_check(Image_Struct *image, Flood_Fill_Queue *flood_fill, int row, int col){
+    //check if the pixel is within the image bounds
+    if(row < 0 || row >= (int)image->height || col < 0 || col >= (int)image->width){
+        return;
+    }
+    //check if the pixel is already visited or blocked
+    if(flood_fill->visited[row][col] || image->image_array[row][col] != PIXEL_ON){
+        return;
+    }
+    //mark the pixel as visited
+    flood_fill->visited[row][col] = 1;
+    //add the pixel to the queue
+    flood_fill->queue[flood_fill->rear].row = row;
+    flood_fill->queue[flood_fill->rear].col = col;
+    flood_fill->rear++;
+}
+
 /*////// Main Mode Functions \\\\\\*/
 
 int template_mode(Template_Library *templates, int template_index){
@@ -206,27 +223,30 @@ int template_mode(Template_Library *templates, int template_index){
     return 0;
 }
 
-void list_mode(Image_Struct *image, Template_Library *templates){
+void list_mode(Image_Struct *image, Template_Library *templates, Template_Location_List *temp_list){
     
-    Template_Location_List temp_list;
-    temp_list.items = NULL;
-    temp_list.num_found = 0;
-    temp_list.capacity = 0;
-    increase_template_location_memory(&temp_list, 10); // Initialize with capacity for 10 items
-    template_search(image, templates, &temp_list);
-    print_found_templates(&temp_list);
-    free(temp_list.items); // Free the allocated memory
+    temp_list->items = NULL;
+    temp_list->num_found = 0;
+    temp_list->capacity = 0;
+    increase_template_location_memory(temp_list, 10); // Initialize with capacity for 10 items
+    template_search(image, templates, temp_list);
+    print_found_templates(temp_list);
 }
 
 void connection_mode(Image_Struct *image, Template_Library *templates){
     //Template search
-    list_mode(image, templates);
+    Template_Location_List temp_list;
+    list_mode(image, templates, &temp_list);
     //Set up the flood fill: allocate visited and the queue once.
     Flood_Fill_Queue flood_fill;
     flood_fill.visited = malloc(image->height * sizeof(unsigned char *));
+    malloc_memory_check(flood_fill.visited);
     for(int i = 0; i < image->height; i++){
         flood_fill.visited[i] = malloc(image->width * sizeof(unsigned char));
+        malloc_memory_check(flood_fill.visited[i]);
     }
+    flood_fill.queue = malloc(image->height * image->width * sizeof(Pixel_Position));
+    malloc_memory_check(flood_fill.queue);
     
     //Block the boxes: mark every pixel inside every box as PIXEL_BLOCKED in image_array.
     for(int i = 0; i < temp_list.num_found; i++){
@@ -242,13 +262,85 @@ void connection_mode(Image_Struct *image, Template_Library *templates){
         flood_fill.front = 0;
         flood_fill.rear = 0;
         //B) add every PIXEL_ON pixel in A’s touching ring to the queue, marking each visited
-
+        //loop through the touching ring of component A
+        for(int k = 0; k < 32; k++){
+            //top row
+            if(image->image_array[temp_list.items[a].row - 1][temp_list.items[a].col + k] == PIXEL_ON){
+                flood_fill.queue[flood_fill.rear].row = temp_list.items[a].row - 1;
+                flood_fill.queue[flood_fill.rear].col = temp_list.items[a].col + k;
+                flood_fill.visited[temp_list.items[a].row - 1][temp_list.items[a].col + k] = 1;
+                flood_fill.rear++;
+            }
+            //bottom row
+            if(image->image_array[temp_list.items[a].row + 32][temp_list.items[a].col + k] == PIXEL_ON){
+                flood_fill.queue[flood_fill.rear].row = temp_list.items[a].row + 32;
+                flood_fill.queue[flood_fill.rear].col = temp_list.items[a].col + k;
+                flood_fill.visited[temp_list.items[a].row + 32][temp_list.items[a].col + k] = 1;
+                flood_fill.rear++;
+            }
+            //left column
+            if(image->image_array[temp_list.items[a].row + k][temp_list.items[a].col - 1] == PIXEL_ON){
+                flood_fill.queue[flood_fill.rear].row = temp_list.items[a].row + k;
+                flood_fill.queue[flood_fill.rear].col = temp_list.items[a].col - 1;
+                flood_fill.visited[temp_list.items[a].row + k][temp_list.items[a].col - 1] = 1;
+                flood_fill.rear++;
+            }
+            //right column
+            if(image->image_array[temp_list.items[a].row + k][temp_list.items[a].col + 32] == PIXEL_ON){
+                flood_fill.queue[flood_fill.rear].row = temp_list.items[a].row + k;
+                flood_fill.queue[flood_fill.rear].col = temp_list.items[a].col + 32;
+                flood_fill.visited[temp_list.items[a].row + k][temp_list.items[a].col + 32] = 1;
+                flood_fill.rear++;
+            }
+        }
         //C) run the queue loop
+        while(flood_fill.front < flood_fill.rear){
+            int current_row = flood_fill.queue[flood_fill.front].row;
+            int current_col = flood_fill.queue[flood_fill.front].col;
+            flood_fill.front++;
+            //check the 4 neighbors
+            neighbour_check(image, &flood_fill, current_row - 1, current_col); //up
+            neighbour_check(image, &flood_fill, current_row + 1, current_col); //down
+            neighbour_check(image, &flood_fill, current_row, current_col - 1); //left
+            neighbour_check(image, &flood_fill, current_row, current_col + 1); //right
+        }
         //D) for each other component B, check whether any pixel in B’s touching ring is visited. If so, mark A–B as connected
+        int connected_components[temp_list.num_found]; //filled with zeroes
+        memset(connected_components, 0, sizeof(connected_components));
+        for(int c = 0; c < temp_list.num_found; c++){
+            if(c == a){
+                continue; //skip the same component
+            }
+            int connected = 0;
+            for(int k = 0; k < 32; k++){
+                //top row
+                if(flood_fill.visited[temp_list.items[c].row - 1][temp_list.items[c].col + k]){
+                    connected = 1;
+                    break;
+                }
+                //bottom row
+                if(flood_fill.visited[temp_list.items[c].row + 32][temp_list.items[c].col + k]){
+                    connected = 1;
+                    break;
+                }
+                //left column
+                if(flood_fill.visited[temp_list.items[c].row + k][temp_list.items[c].col - 1]){
+                    connected = 1;
+                    break;
+                }
+                //right column
+                if(flood_fill.visited[temp_list.items[c].row + k][temp_list.items[c].col + 32]){
+                    connected = 1;
+                    break;
+                }
+            }
+            if(connected){
+                connected_components[c] = 1;
+            }
+        }
     }
-    //Flood fill to find the connections
 
     //Print the connections
-
+    
     //Free the flood fill memory
 }
