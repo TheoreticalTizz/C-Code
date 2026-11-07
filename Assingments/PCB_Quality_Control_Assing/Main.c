@@ -1,13 +1,13 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-#include "bitmap.h"
+
 
 #include "templates.h"
 #include "image.h"
 #include "components.h"
 #include "connections.h"
-#include "memory.h"
+
 
 int main(int argc, char *argv[]) 
 {   // return ONE when failed or Error occured.
