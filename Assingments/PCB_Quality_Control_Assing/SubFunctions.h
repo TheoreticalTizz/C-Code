@@ -35,7 +35,7 @@ typedef struct {
 
 typedef struct{
     unsigned char **visited; //2D array of visited pixels
-    Pixle_Position *queue; //2D array of pixels to be visited
+    Pixel_Position *queue; //2D array of pixels to be visited
     int front; //front of the queue
     int rear; //rear of the queue
 }Flood_Fill_Queue;
@@ -43,7 +43,7 @@ typedef struct{
 typedef struct{
     int row;
     int col;
-}Pixle_Position;
+}Pixel_Position;
 //Function Call
 void load_image(char *location, Image_Struct *image_out);
 void check_threshold(void);

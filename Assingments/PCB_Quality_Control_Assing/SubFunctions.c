@@ -184,11 +184,11 @@ void print_found_templates(Template_Location_List *temp_list){
     }
 }
 
-void block_template(Image_Struct *image, Template_Location *location){
+void block_componant(Image_Struct *image, Template_Location *location){
     //loop row from 0 to (height - 32):
-    for(int i = 0; i <= (int)(image->height - 32); i++){
+    for(int i = 0; i <= 31; i++){
         //loop col from 0 to (width - 32)
-        for(int j = 0; j <= (int)(image->width - 32); j++){
+        for(int j = 0; j <= 31; j++){
             image->image_array[location->row + i][location->col + j] = PIXEL_BLOCKED;
         }
     }
@@ -221,16 +221,18 @@ void list_mode(Image_Struct *image, Template_Library *templates){
 void connection_mode(Image_Struct *image, Template_Library *templates){
     //Template search
     list_mode(image, templates);
-    //Block the boxes: mark every pixel inside every box as PIXEL_BLOCKED in image_array.
-    for(int i = 0; i < temp_list.num_found; i++){
-        block_template(image, &temp_list.items[i]);
-    }
     //Set up the flood fill: allocate visited and the queue once.
     Flood_Fill_Queue flood_fill;
     flood_fill.visited = malloc(image->height * sizeof(unsigned char *));
     for(int i = 0; i < image->height; i++){
         flood_fill.visited[i] = malloc(image->width * sizeof(unsigned char));
     }
+    
+    //Block the boxes: mark every pixel inside every box as PIXEL_BLOCKED in image_array.
+    for(int i = 0; i < temp_list.num_found; i++){
+        block_component(image, &temp_list.items[i]);
+    }
+    
     //For each component A:
     for(int a = 0; a < temp_list.num_found; a++){
         //A) clear visited (all 0), and set front = back = 0
@@ -240,7 +242,7 @@ void connection_mode(Image_Struct *image, Template_Library *templates){
         flood_fill.front = 0;
         flood_fill.rear = 0;
         //B) add every PIXEL_ON pixel in A’s touching ring to the queue, marking each visited
-        
+
         //C) run the queue loop
         //D) for each other component B, check whether any pixel in B’s touching ring is visited. If so, mark A–B as connected
     }
