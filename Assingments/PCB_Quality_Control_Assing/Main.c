@@ -57,10 +57,11 @@ int main(int argc, char *argv[])
         load_image(argv[3], &image);
     
         // list mode
-        list_mode(&image, &templates);
+        list_mode(&image, &templates, &temp_list);
 
 
         // free image
+        free(temp_list.items); // Free the allocated memory
         free_image(&image);
         break;
     }
