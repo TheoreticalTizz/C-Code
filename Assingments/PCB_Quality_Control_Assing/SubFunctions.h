@@ -3,6 +3,10 @@
 
 #include "bitmap.h"
 
+#define PIXEL_OFF     0
+#define PIXEL_ON      1
+#define PIXEL_BLOCKED 2   // inside a component box
+
 //Thresholded image: image_array[row][col] is 1 (bright) or 0 (dark)
 typedef struct {
     unsigned int height;
@@ -28,12 +32,24 @@ typedef struct {
     int num_found;              // how many are stored so far
     int capacity;               // how many fit before it has to grow
 } Template_Location_List;
+
+typedef struct{
+    unsigned char **visited; //2D array of visited pixels
+    Pixle_Position *queue; //2D array of pixels to be visited
+    int front; //front of the queue
+    int rear; //rear of the queue
+}Flood_Fill_Queue;
+
+typedef struct{
+    int row;
+    int col;
+}Pixle_Position;
 //Function Call
 void load_image(char *location, Image_Struct *image_out);
 void check_threshold(void);
 int template_mode(Template_Library *templates, int template_index);
 void list_mode(Image_Struct *image, Template_Library *templates);
-void connection_mode(Image_Struct *image);
+void connection_mode(Image_Struct *image, Template_Library *templates);
 unsigned char ** load_array(Bmp *image);
 void malloc_memory_check(void *pointer);
 void fill_array(Bmp *image, unsigned char ** array);
