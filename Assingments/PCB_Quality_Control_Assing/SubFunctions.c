@@ -122,14 +122,14 @@ void print_template(Template_Library *templates, int index){
         printf("\n");
     }
 }
-void increase_template_memory(Template_Library *templates, int new_num_templates){
+/*void increase_template_memory(Template_Library *templates, int new_num_templates){
     unsigned char *new_bytes = malloc(new_num_templates * 128 * sizeof(unsigned char));
     malloc_memory_check(new_bytes);
     memcpy(new_bytes, templates->bytes, templates->num_templates * 128 * sizeof(unsigned char));
     free(templates->bytes);
     templates->bytes = new_bytes;
     templates->num_templates = new_num_templates;
-}
+}*/
 
 void increase_template_location_memory(Template_Location_List *temp_list, int new_capacity){
     Template_Location *new_items = malloc(new_capacity * sizeof(Template_Location)); //Double the capacity
@@ -140,7 +140,7 @@ void increase_template_location_memory(Template_Location_List *temp_list, int ne
     temp_list->capacity = new_capacity;
 }
 
-void check_template_match(Image_Struct *image, Template_Library *templates, int template_index, int row, int col){
+int check_template_match(Image_Struct *image, Template_Library *templates, int template_index, int row, int col){
     unsigned char *template = templates->bytes + (template_index * 128);
     for(int i = 0; i < 32; i++){
         for(int j = 0; j < 32; j++){
@@ -155,9 +155,9 @@ void check_template_match(Image_Struct *image, Template_Library *templates, int 
 
 void template_search(Image_Struct *image, Template_Library *templates, Template_Location_List *temp_list){
     //loop row from 0 to (height - 32):
-    for(int i = 0; i <= image->height - 32; i++){
+    for(int i = 0; i <= (int)(image->height - 32); i++){
         //loop col from 0 to (width - 32)
-        for(int j = 0; j <= image->width - 32; j++){
+        for(int j = 0; j <= (int)(image->width - 32); j++){
             //loop through templates t from 0 to N-1:
             for(int t = 0; t < templates->num_templates; t++){
                 //check if the template matches
