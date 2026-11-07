@@ -67,7 +67,7 @@ int main(int argc, char *argv[])
         // load image
         load_image(argv[3], &image);
         // connections mode
-
+        connection_mode(&image, &templates);
 
         // free image
         free_image(&image);
