@@ -1,4 +1,8 @@
-
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "components.h"
+#include "memory.h"
 
 
 
@@ -53,4 +57,16 @@ void print_found_templates(Template_Location_List *temp_list){
     for(int i = 0; i < temp_list->num_found; i++){
         printf("type: %d, row: %d, column: %d\n", temp_list->items[i].template_index, temp_list->items[i].row, temp_list->items[i].col);
     }
+}
+
+/*////// Main Mode Functions \\\\\\*/
+
+void list_mode(Image_Struct *image, Template_Library *templates, Template_Location_List *temp_list){
+    
+    temp_list->items = NULL;
+    temp_list->num_found = 0;
+    temp_list->capacity = 0;
+    increase_template_location_memory(temp_list, 10); // Initialize with capacity for 10 items
+    template_search(image, templates, temp_list);
+    print_found_templates(temp_list);
 }

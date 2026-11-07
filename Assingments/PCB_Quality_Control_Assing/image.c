@@ -1,4 +1,6 @@
-
+#include <stdlib.h>
+#include "image.h"
+#include "memory.h"
 
 void load_image(char *location, Image_Struct *image_out){
     Bmp image = read_bmp(location);

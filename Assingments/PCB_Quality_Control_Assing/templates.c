@@ -1,4 +1,7 @@
-
+#include <stdio.h>
+#include <stdlib.h>
+#include "templates.h"
+#include "memory.h"
 
 void allocate_templates(Template_Library *templates, int num_templates){
     templates->num_templates = num_templates;
@@ -52,4 +55,17 @@ void print_template(Template_Library *templates, int index){
         }
         printf("\n");
     }
+}
+
+
+/*////// Main Mode Functions \\\\\\*/
+
+int template_mode(Template_Library *templates, int template_index){
+ 
+
+
+
+    //print function
+    print_template(templates, template_index);
+    return 0;
 }

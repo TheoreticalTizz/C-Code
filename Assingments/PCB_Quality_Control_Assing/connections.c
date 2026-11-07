@@ -1,3 +1,8 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "connections.h"
+#include "memory.h"
 
 void block_component(Image_Struct *image, Template_Location *location){
     //loop row from 0 to 32
@@ -32,6 +37,10 @@ int bound_check(Image_Struct *image, int row, int col){
     }
     return 0; // In bounds
 }
+
+
+/*////// Main Mode Functions \\\\\\*/
+
 
 void connection_mode(Image_Struct *image, Template_Library *templates){
     //Template search
