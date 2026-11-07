@@ -326,15 +326,15 @@ void connection_mode(Image_Struct *image, Template_Library *templates){
             }
         }
         int found_connection = 0;
-        printf("Component %d connected to", a);
+        printf("Component %d connected to ", a);
         for(int c = 0; c < temp_list.num_found; c++){
             if(connected_components[c]){
-                printf(" %d", c);
+                printf("%d ", c);
                 found_connection = 1;
             }
         }
         if(!found_connection){
-            printf(" nothing");
+            printf("nothing");
         }
         printf("\n");
     }
