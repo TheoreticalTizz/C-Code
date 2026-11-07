@@ -67,4 +67,5 @@ void print_found_templates(Template_Location_List *temp_list);
 int check_template_match(Image_Struct *image, Template_Library *templates, int template_index, int row, int col);
 void block_component(Image_Struct *image, Template_Location *component);
 void neighbour_check(Image_Struct *image, Flood_Fill_Queue *flood_fill, int row, int col);
+int bound_check(Image_Struct *image, int row, int col);
 #endif
