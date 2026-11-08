@@ -98,59 +98,58 @@ void reset_flood_fill(Flood_Fill_Queue *flood_fill, Image_Struct *image){
     flood_fill->rear = 0;
 }
 
-void fill_from_component(const Image_Struct *image, Flood_Fill_Queue *flood_fill, const Template_Location *component){
-    //A) clear visited (all 0), and set front = back = 0
-    reset_flood_fill(&flood_fill, image);
-    flood_fill_function(image, &temp_list.items, &flood_fill, &a);
-    //D) for each other component B, check whether any pixel in B’s touching ring is visited. If so, mark A–B as connected
-    touches_visited(image, &flood_fill, component);
+static void fill_from_component(Image_Struct *image, Flood_Fill_Queue *flood_fill, Template_Location *component){
+    reset_flood_fill(flood_fill, image);
+
+    // start from every wire pixel touching the component's box
+    for(int k = 0; k < COMPONENT_SIZE; k++){
+        neighbour_check(image, flood_fill, component->row + COMPONENT_SIZE, component->col + k);
+        neighbour_check(image, flood_fill, component->row - 1, component->col + k);
+        neighbour_check(image, flood_fill, component->row + k, component->col - 1);
+        neighbour_check(image, flood_fill, component->row + k, component->col + COMPONENT_SIZE);
+    }
+
+    // spread to every connected wire pixel
+    while(flood_fill->front < flood_fill->rear){
+        int current_row = flood_fill->queue[flood_fill->front].row;
+        int current_col = flood_fill->queue[flood_fill->front].col;
+        flood_fill->front++;
+        //check the 4 neighbours
+        neighbour_check(image, flood_fill, current_row - 1, current_col); //down
+        neighbour_check(image, flood_fill, current_row + 1, current_col); //up
+        neighbour_check(image, flood_fill, current_row, current_col - 1); //left
+        neighbour_check(image, flood_fill, current_row, current_col + 1); //right
+    }
 }
 // 1 if (row, col) is on the image AND was reached by the flood fill, else 0.
 static int is_visited(const Image_Struct *image, const Flood_Fill_Queue *flood_fill, int row, int col){
-    
     return !bound_check(image, row, col) && flood_fill->visited[row][col];
 }
 
 // 1 if any pixel in the ring around the component was reached, else 0.
 static int touches_visited(const Image_Struct *image, const Flood_Fill_Queue *flood_fill, const Template_Location *component){
-    int connected_components[temp_list.num_found]; //filled with zeroes
-    memset(connected_components, 0, sizeof(connected_components));
-    for(int c = 0; c < temp_list.num_found; c++){
-        if(c == a){
-            continue; //skip the same component
-        }
-        int connected = 0;
-        for(int k = 0; k < 32; k++){
-            //top row
-            if(!bound_check(image, temp_list.items[c].row + COMPONENT_SIZE, temp_list.items[c].col + k) && flood_fill.visited[temp_list.items[c].row + COMPONENT_SIZE][temp_list.items[c].col + k]){
-                connected = 1;
-                break;
-            }
-            //bottom row
-            if(!bound_check(image, temp_list.items[c].row - 1, temp_list.items[c].col + k) && flood_fill.visited[temp_list.items[c].row - 1][temp_list.items[c].col + k]){
-                connected = 1;
-                break;
-            }
-            //left column
-            if(!bound_check(image, temp_list.items[c].row + k, temp_list.items[c].col - 1) && flood_fill.visited[temp_list.items[c].row + k][temp_list.items[c].col - 1]){
-                connected = 1;
-                break;
-            }
-            //right column
-            if(!bound_check(image, temp_list.items[c].row + k, temp_list.items[c].col + COMPONENT_SIZE) && flood_fill.visited[temp_list.items[c].row + k][temp_list.items[c].col + COMPONENT_SIZE]){
-                connected = 1;
-                break;
-            }
-        }
-        if(connected){
-            connected_components[c] = 1;
-        }
+    for(int k = 0; k < COMPONENT_SIZE; k++){
+        if(is_visited(image, flood_fill, component->row + COMPONENT_SIZE, component->col + k)) return 1;  // above
+        if(is_visited(image, flood_fill, component->row - 1,              component->col + k)) return 1;  // below
+        if(is_visited(image, flood_fill, component->row + k, component->col - 1))              return 1;  // left
+        if(is_visited(image, flood_fill, component->row + k, component->col + COMPONENT_SIZE)) return 1;  // right
     }
+    return 0;
 }
 
 // Print "Component a connected to ..." (or "nothing") from the connected[] row.
-static void print_connections(int a, const int *connected, int count){
-
+static void print_connections(int *a, const int *connected, int *count, int *connected_count){
+        printf("Component %d connected to ", *a);
+        for(int c = 0; c < *count; c++){
+            if(connected[c]){
+                printf("%d ", c);
+                (*connected_count)++;
+            }
+            }
+        if(!*connected_count){
+            printf("nothing");
+        }
+        printf("\n");
 }
 /*////// Main Mode Functions \\\\\\*/
 
@@ -177,18 +176,8 @@ void connection_mode(Image_Struct *image, Template_Library *templates){
             connected[b] = (b != a) && touches_visited(image, &flood_fill, &temp_list.items[b]);
         }
         
-        int found_connection = 0;
-        printf("Component %d connected to ", a);
-        for(int c = 0; c < temp_list.num_found; c++){
-            if(connected[c]){
-                printf("%d ", c);
-                found_connection = 1;
-            }
-        }
-        if(!found_connection){
-            printf("nothing");
-        }
-        printf("\n");
+        int connected_count = 0;
+        print_connections(&a, connected, &temp_list.num_found, &connected_count);
     }
 
 
