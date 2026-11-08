@@ -21,10 +21,14 @@ typedef struct {
     int capacity;               // how many fit before it has to grow
 } Template_Location_List;
 
-void increase_template_location_memory(Template_Location_List *temp_list, int new_capacity);
-int check_template_match(Image_Struct *image, Template_Library *templates, int template_index, int row, int col);
+// Start an empty component list.
+void init_component_list(Template_Location_List *list);
+// Free a list made by init_component_list.
+void free_component_list(Template_Location_List *list);
+// Find every component in the image (results sorted by row, then column).
 void template_search(Image_Struct *image, Template_Library *templates, Template_Location_List *temp_list);
+// Print "Found N components:" and one line per component.
 void print_found_templates(Template_Location_List *temp_list);
+// 'l' mode: search and print. Caller frees the list.
 void list_mode(Image_Struct *image, Template_Library *templates, Template_Location_List *temp_list);
-
 #endif
