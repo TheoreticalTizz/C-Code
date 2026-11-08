@@ -19,9 +19,6 @@ typedef struct {
     int rear;                   // next free slot in the queue
 } Flood_Fill_Queue;
 
-void block_component(Image_Struct *image, Template_Location *location);
-void neighbour_check(Image_Struct *image, Flood_Fill_Queue *flood_fill, int row, int col);
-int bound_check(Image_Struct *image, int row, int col);
 void connection_mode(Image_Struct *image, Template_Library *templates);
 
 #endif
