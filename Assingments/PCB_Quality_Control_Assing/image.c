@@ -10,10 +10,8 @@ static int is_bright_pixel(unsigned char *pixel){
 }
 
 // Fill the array with 1s and 0s based on the brightness of the pixels in the image.
-static void threshold_image(Bmp *image, unsigned char ** array){
-    //Move through the row
-    for(unsigned int row =0; row < image->height; row++){
-        //Move through the col
+static void threshold_image(Bmp *image, unsigned char **array){
+    for(unsigned int row = 0; row < image->height; row++){
         for(unsigned int col = 0; col < image->width; col++){
             array[row][col] = is_bright_pixel(image->pixels[row][col]) ? PIXEL_ON : PIXEL_OFF;
         }
@@ -23,7 +21,7 @@ static void threshold_image(Bmp *image, unsigned char ** array){
 // Load a BMP image and convert it into a grid of 1s and 0s.
 void load_image(char *location, Image_Struct *image_out){
     Bmp image = read_bmp(location);
-    unsigned char ** array = allocate_grid(image.height, image.width);
+    unsigned char **array = allocate_grid(image.height, image.width);
     threshold_image(&image, array);
     image_out->height = image.height;
     image_out->width = image.width;
@@ -31,13 +29,13 @@ void load_image(char *location, Image_Struct *image_out){
     free_bmp(image);
 }
 
-// Allocate a grid of unsigned char with the same dimensions as the image.
+// Allocate a grid of height rows of width bytes.
 unsigned char **allocate_grid(unsigned int height, unsigned int width){
-    unsigned char ** grid = malloc(height * sizeof(unsigned char *));
+    unsigned char **grid = malloc(height * sizeof(unsigned char *));
     malloc_memory_check(grid);
-    for(unsigned int i = 0; i < height; i++){
-        grid[i] = malloc(width * sizeof(unsigned char));
-        malloc_memory_check(grid[i]);
+    for(unsigned int row = 0; row < height; row++){
+        grid[row] = malloc(width * sizeof(unsigned char));
+        malloc_memory_check(grid[row]);
     }
     return grid;
 }

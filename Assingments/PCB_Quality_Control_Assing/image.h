@@ -15,9 +15,13 @@ typedef struct {
     unsigned char **image_array;
 } Image_Struct;
 
+// Load a BMP image and convert it into a thresholded grid.
 void load_image(char *location, Image_Struct *image_out);
+// Allocate a grid with the given height and width.
 unsigned char **allocate_grid(unsigned int height, unsigned int width);
+// Free a grid made by allocate_grid.
 void free_grid(unsigned char **grid, unsigned int height);
+// Free the grid made by load_image.
 void free_image(Image_Struct *image);
 
 #endif
