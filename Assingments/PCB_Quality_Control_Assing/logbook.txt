@@ -255,3 +255,153 @@ The repository is private due to assingment privacy for the duration; I can give
      the expected results, made the edge-case test image, and ran
      valgrind, then explained what was wrong. It found the && order bug
      and the A/C copy-paste bug that way. I made all the fixes.
+
+     ///DATE: 07/11/2026 (evening) and 08/11/2026 Checkpoints: 13\\\
+-NOTE: the 07/11 evening work (adding #defines, starting the clean-up)
+ is GitHub commit 1b20263; the 08/11 work is commits a88904b to 528e0c3
+ (see appendix). Ed checkpoints listed above are where I copied the
+ cleaned-up files into Ed and re-ran the tests.
+-(a) Worked on: cleaning up the finished program for code quality. No
+ change to what the program prints; all Ed tests still pass.
+    -Split the single SubFunctions.c/.h into modules, one per job:
+     main.c (argument checks, choosing the mode), image.c/.h (loading
+     and thresholding the BMP), templates.c/.h (template file and 't'
+     mode), components.c/.h (template matching and 'l' mode),
+     connections.c/.h (flood fill and 'c' mode), memory.c/.h (shared
+     allocation check). Updated the Makefiles: Ed's picks up src/*.c
+     automatically, the repo one lists the new files.
+    -Broke up long functions: connection_mode went from ~110 lines to
+     ~25 by pulling out allocate/free/reset_flood_fill,
+     fill_from_component, is_visited, touches_visited and
+     print_connections. main went from ~89 lines to ~68 with
+     is_valid_mode and parse_template_index (moved the strtol checks
+     into templates.c).
+    -Removed duplicated code: get_template_bit (used by print_template
+     and check_template_match), allocate_grid/free_grid (used for both
+     the image and the flood fill's visited grid), add_component,
+     init_component_list/free_component_list.
+-(b) Approach / design choices:
+    -Each header only contains the structs, #defines and prototypes for
+     its own module, and includes only the headers its structs need
+     (components.h includes image.h and templates.h; connections.h
+     includes components.h).
+    -Helpers that are only used inside one file are static and left out
+     of the header, so each header shows only what other files need.
+    -Every allocation has a matching free function, and each free
+     function only frees what its partner allocated:
+     allocate_grid/free_grid, load_image/free_image,
+     read_templates/free_templates, init/free_component_list,
+     allocate/free_flood_fill.
+    -Replaced magic numbers with #defines: COMPONENT_SIZE, BITS_PER_BYTE,
+     BYTES_PER_ROW, TEMPLATE_BYTES (128), COLOUR_THRESHOLD (381),
+     PIXEL_ON/OFF/BLOCKED, INITIAL_LIST_CAPACITY, EXPECTED_ARGS.
+    -Small single-purpose functions return a clear 0/1 answer
+     (is_bright_pixel, is_out_of_bounds, is_visited, touches_visited), so
+     the code that uses them reads like the algorithm.
+    -Added a short comment above every function and prototype, removed
+     old step comments and commented-out code, fixed comment spelling,
+     and made template_mode void since it can't fail. Kept the trailing
+     spaces in the connection output because Ed's expected output has
+     them (commented in print_connections).
+-(c) Testing / debugging:
+    -After each change: rebuilt with -Wall -Wextra (no warnings in my
+     files), compared t/l/c output on pcb001 and pcb002 and the
+     edge-case image, re-ran all error cases (no args, bad mode, missing,
+     empty and truncated template file, index 8, -1, abc, 2x,
+     4294967298), and ran valgrind.
+    -Bugs the refactor introduced and I fixed: a name clash between the
+     flood_fill function and the flood_fill variable; functions still
+     using variables (temp_list, a) from the function they were taken
+     out of; main calling allocate_grid instead of load_image (every l/c
+     run failed with "Memory allocation failed"); visited allocated
+     twice (a leak); a double free in free_flood_fill (freed the rows,
+     then free_grid freed them again); allocate_grid declared as (width,
+     height) but called as (height, width), which crashed 'c' on the
+     non-square pcb002 (valgrind showed writes past the end of each
+     row); the queue not being allocated after one change; and a
+     duplicate check_template_match left in templates.c.
+    -Final result: every mode matches the expected output, valgrind
+     reports 0 errors and no memory in use at exit, and all Ed tests pass.
+-{AI}
+    -Asked Claude for a clean-up plan based on my previous assignment's
+     feedback (modular design, clearer names, no duplication, checking
+     and freeing memory). Claude provided the new header files for the
+     module split; I moved my functions into the new .c files myself.
+    -For each file, Claude listed the line changes and gave short code
+     samples for the new helper functions (e.g. get_template_bit,
+     allocate_grid, touches_visited, parse_template_index). I wrote the
+     changes into my code, and decided to keep my own one-row
+     connected[] approach and the trailing-space output format.
+    -After each push Claude rebuilt the code, diffed the output against
+     the expected results, re-ran the error cases and valgrind, and
+     explained any errors (e.g. the "." vs "->" mix-ups, the double free
+     and the allocate_grid parameter order). I made all the fixes.
+
+
+
+     ================================================================
+APPENDIX: GitHub commit history (Assingments/PCB_Quality_Control_Assing)
+Repository: https://github.com/TheoreticalTizz/C-Code (private, access
+on request). All times Sydney (AEDT). Generated with:
+git log --reverse --format="%h  %ad  %s" --date=format-local:"%a %d/%m/%Y %H:%M" -- Assingments/PCB_Quality_Control_Assing
+================================================================
+-- 22/10: setup, image loading, thresholding --
+6f3341c  Thu 22/10/2026 15:21  Organize assignments and add PCB quality control assignment
+11148d3  Thu 22/10/2026 15:26  Organize assignments and add PCB quality control assignment
+bf88691  Thu 22/10/2026 15:59  Update PCB quality control functions
+88d6c20  Thu 22/10/2026 16:26  simple Update
+2f45d7f  Thu 22/10/2026 18:55  update
+d4855fc  Thu 22/10/2026 19:07  working read_bmp output
+a19bc80  Thu 22/10/2026 19:34  working on load_array
+44cb01a  Thu 22/10/2026 19:43  working on load_array
+013d69e  Thu 22/10/2026 20:26  Working on load_image and corresponding functions
+476b5ef  Thu 22/10/2026 20:46  Working on load_image and corresponding functions
+
+-- 02/11: main, template loading, 't' mode --
+bbf761e  Mon 02/11/2026 21:07  update
+63d119a  Mon 02/11/2026 21:12  Add Makefile (generated by Claude, see AI notes)
+318685a  Mon 02/11/2026 21:16  set up
+e4e7820  Mon 02/11/2026 21:21  set up
+d545db2  Mon 02/11/2026 21:53  working on T mode
+3d63619  Mon 02/11/2026 22:09  print_template function
+93f35d1  Mon 02/11/2026 22:53  working on template mode
+85ed04b  Mon 02/11/2026 23:02  working on template mode
+d8548e0  Mon 02/11/2026 23:30  working on template mode
+72a3055  Mon 02/11/2026 23:33  working on template mode
+aebdc12  Mon 02/11/2026 23:43  working on template mode
+368a008  Mon 02/11/2026 23:53  working on template mode
+
+-- 06/11: starting 'l' mode (no Ed checkpoint, see 06/11 entry) --
+5c4b765  Fri 06/11/2026 10:42  6/11/2026 working on case l
+0f01bae  Fri 06/11/2026 20:51  6/11/2026 working on case l
+c6d75b6  Fri 06/11/2026 21:31  6/11/2026 working on case l
+
+-- 07/11: finishing 'l' mode, 'c' mode, start of clean-up --
+9519da8  Sat 07/11/2026 17:34  7/11/2026 working on case l
+b0a61f8  Sat 07/11/2026 17:36  7/11/2026 working on case l
+3fad4db  Sat 07/11/2026 17:41  7/11/2026 working on case l
+93dde94  Sat 07/11/2026 18:50  7/11/2026 working on case l
+74ec4ed  Sat 07/11/2026 19:19  7/11/2026 working on case l
+ab49e72  Sat 07/11/2026 19:20  7/11/2026 working on case l
+0abb059  Sat 07/11/2026 19:39  7/11/2026 working on case c
+549515f  Sat 07/11/2026 19:46  7/11/2026 working on case c
+d690ae5  Sat 07/11/2026 19:56  7/11/2026 working on case c
+d3e48b5  Sat 07/11/2026 20:00  7/11/2026 working on case c
+1b20263  Sat 07/11/2026 20:43  7/11/2026 cleaning UP code
+
+-- 08/11: clean-up (module split, refactoring, comments) --
+a88904b  Sun 08/11/2026 10:37  8/11/2026 cleaning UP code
+99ef881  Sun 08/11/2026 10:48  8/11/2026 cleaning UP code
+72d5d48  Sun 08/11/2026 11:17  8/11/2026 cleaning UP code
+1831caa  Sun 08/11/2026 11:33  8/11/2026 cleaning UP code
+5f170e1  Sun 08/11/2026 11:54  8/11/2026 cleaning UP code
+b315624  Sun 08/11/2026 12:19  8/11/2026 cleaning UP code
+e931260  Sun 08/11/2026 12:52  8/11/2026 cleaning UP code
+9ec2ffb  Sun 08/11/2026 13:12  8/11/2026 cleaning UP code
+be55e20  Sun 08/11/2026 13:19  8/11/2026 cleaning UP code
+3a3cbd5  Sun 08/11/2026 13:41  8/11/2026 cleaning UP code
+a71e223  Sun 08/11/2026 13:43  8/11/2026 cleaning UP code
+2abacca  Sun 08/11/2026 13:53  8/11/2026 cleaning UP code
+5292ce9  Sun 08/11/2026 14:00  8/11/2026 cleaning UP code
+528e0c3  Sun 08/11/2026 14:02  8/11/2026 cleaning UP code
+================================================================
