@@ -65,9 +65,6 @@ static void allocate_flood_fill(Flood_Fill_Queue *flood_fill, Image_Struct *imag
 // Free the flood fill's visited array and queue
 static void free_flood_fill(Flood_Fill_Queue *flood_fill, Image_Struct *image){
     free(flood_fill->queue);
-    for(unsigned int i = 0; i < image->height; i++){
-        free(flood_fill->visited[i]);
-    }
     free_grid(flood_fill->visited, image->height);
 }
 
@@ -146,7 +143,7 @@ void connection_mode(Image_Struct *image, Template_Library *templates){
         block_component(image, &temp_list.items[i]);
     }
 
-    flood_fill->visited = allocate_grid(image->height, image->width);
+    flood_fill.visited = allocate_grid(image->height, image->width);
     
     // For each component, flood fill from it and see which others it reaches
     for(int a = 0; a < temp_list.num_found; a++){
@@ -163,4 +160,5 @@ void connection_mode(Image_Struct *image, Template_Library *templates){
 
     //Free the flood fill memory
     free_flood_fill(&flood_fill, image);
+    free(temp_list.items);
 }

@@ -67,7 +67,7 @@ int main(int argc, char *argv[])
 
         // free image
         free(temp_list.items); // Free the allocated memory
-        free_grid(image->image_array, image->height); // Free the allocated grid
+        free_image(&image); // Free the allocated grid
         break;
     }
     case 'c':{
@@ -77,7 +77,7 @@ int main(int argc, char *argv[])
         connection_mode(&image, &templates);
 
         // free image
-        free_grid(image->image_array, image->height); // Free the allocated grid
+        free_image(&image); // Free the allocated grid
         break;
     }
     default:                           // Safety Net incase.
