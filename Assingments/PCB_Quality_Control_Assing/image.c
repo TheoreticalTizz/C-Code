@@ -2,17 +2,36 @@
 #include "image.h"
 #include "memory.h"
 
+
+// 1 if the pixel's R + G + B is above the threshold, else 0.
+static int is_bright_pixel(unsigned char *pixel){
+    return pixel[RED] + pixel[GREEN] + pixel[BLUE] > COLOUR_THRESHOLD;
+}
+
+// Fill the array with 1s and 0s based on the brightness of the pixels in the image.
+static void threshold_image(Bmp *image, unsigned char ** array){
+    //Move through the row
+    for(unsigned int row =0; row < image->height; row++){
+        //Move through the col
+        for(unsigned int col = 0; col < image->width; col++){
+            array[row][col] = is_bright_pixel(image->pixels[row][col]) ? PIXEL_ON : PIXEL_OFF;
+        }
+    }
+}
+
+// Load a BMP image and convert it into a grid of 1s and 0s.
 void load_image(char *location, Image_Struct *image_out){
     Bmp image = read_bmp(location);
-    unsigned char ** array = load_array(&image);
-    fill_array(&image, array);
+    unsigned char ** array = allocate_grid(&image);
+    threshold_image(&image, array);
     image_out->height = image.height;
     image_out->width = image.width;
     image_out->image_array = array;
     free_bmp(image);
 }
 
-unsigned char ** load_array(Bmp *image){
+// Allocate a grid of unsigned char with the same dimensions as the image.
+unsigned char **allocate_grid(Bmp *image){
     unsigned char ** grid = malloc(image->height * sizeof(unsigned char *));
     malloc_memory_check(grid);
     for(unsigned int i = 0; i < image->height; i++){
@@ -22,25 +41,10 @@ unsigned char ** load_array(Bmp *image){
     return grid;
 }
 
-void fill_array(Bmp *image, unsigned char ** array){//start at bottom left is RED + GREEN + BLUE > 381
-    //itterate through the y
-    for(unsigned int i =0; i< image->height; i++){
-        //itterarte through the x
-        for(unsigned int j = 0; j< image->width; j++){
-            if(image->pixels[i][j][RED] + image->pixels[i][j][GREEN] + image->pixels[i][j][BLUE] > COLOUR_THRESHOLD){
-                array[i][j] = 1;
-            }
-            else{
-                array[i][j] = 0;
-            }
-        }
+// Free a grid made by allocate_grid.
+void free_grid(unsigned char **grid, unsigned int height){
+    for(unsigned int row = 0; row < height; row++){
+        free(grid[row]);
     }
-}
-
-void free_image(Image_Struct *image){
-    for(unsigned int i = 0; i < image->height; i++){
-        free(image->image_array[i]);
-    }
-    free(image->image_array);
-    image->image_array = NULL;
+    free(grid);
 }
