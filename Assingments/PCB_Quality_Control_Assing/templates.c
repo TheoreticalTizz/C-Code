@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include "templates.h"
 #include "memory.h"
+#include "image.h"
 
 void allocate_templates(Template_Library *templates, int num_templates){
     templates->num_templates = num_templates;
@@ -39,24 +40,33 @@ int read_templates(Template_Library *templates, char *filename){
     return 0;
 }
 
+// Return the bit (0 or 1) at (row, col) of template number index.
+int get_template_bit(Template_Library *templates, int index, int row, int col){
+    unsigned char *template = templates->bytes + index * TEMPLATE_BYTES;
+    return (template[row * BYTES_PER_ROW + col / BITS_PER_BYTE] >> (BITS_PER_BYTE - 1 - col % BITS_PER_BYTE)) & 1;
+}
+
 
 void print_template(Template_Library *templates, int index){
-    unsigned char *template = templates->bytes + (index * 128);
     printf("Template data:\n");
-    // loop the y-axis
-    for(int i = COMPONENT_SIZE - 1; i >= 0; i--){
-        // Loop the x-axis
-        for(int j = 0; j < COMPONENT_SIZE / 8; j++){
-            //loop 8 bit pixle
-            for(int k = 0; k < 8; k++){
-                unsigned char bit = (template[i * (COMPONENT_SIZE / 8) + j] >> (7 - k)) & 1;
-                printf("%c", bit ? '1' : ' ');
-            }
+    for(int row = COMPONENT_SIZE - 1; row >= 0; row--){      // top row first
+        for(int col = 0; col < COMPONENT_SIZE; col++){
+            printf("%c", get_template_bit(templates, index, row, col) ? '1' : ' ');
         }
         printf("\n");
     }
 }
 
+static int check_template_match(Image_Struct *image, Template_Library *templates, int template_index, int row, int col){
+    for(int r = 0; r < COMPONENT_SIZE; r++){
+        for(int c = 0; c < COMPONENT_SIZE; c++){
+            if(get_template_bit(templates, template_index, r, c) != image->image_array[row + r][col + c]){
+                return 0; // Not a match
+            }
+        }
+    }
+    return 1; // Match found
+}
 
 /*////// Main Mode Functions \\\\\\*/
 

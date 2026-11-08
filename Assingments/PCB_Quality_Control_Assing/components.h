@@ -1,6 +1,7 @@
 #ifndef COMPONENTS_H
 #define COMPONENTS_H
 
+#define INITIAL_LIST_CAPACITY 10
 // Finds components on the board by template matching ('l' mode).
 
 #include "image.h"

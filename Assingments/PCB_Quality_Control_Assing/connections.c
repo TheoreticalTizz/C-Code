@@ -38,7 +38,6 @@ static void neighbour_check(Image_Struct *image, Flood_Fill_Queue *flood_fill, i
 
 // Mark the component's 32 x 32 box as blocked
 static void block_component(Image_Struct *image, Template_Location *location){
-    // mark the component's 32 x 32 box as blocked
     //row
     for(int i = 0; i < COMPONENT_SIZE; i++){
         //col
@@ -50,12 +49,7 @@ static void block_component(Image_Struct *image, Template_Location *location){
 
 // Allocate memory for the flood fill's visited array and queue
 static void allocate_flood_fill(Flood_Fill_Queue *flood_fill, Image_Struct *image){
-    flood_fill->visited = malloc(image->height * sizeof(unsigned char *));
-    malloc_memory_check(flood_fill->visited);
-    for(unsigned int i = 0; i < image->height; i++){
-        flood_fill->visited[i] = malloc(image->width * sizeof(unsigned char));
-        malloc_memory_check(flood_fill->visited[i]);
-    }
+    flood_fill->visited = allocate_grid(image->height, image->width);
     flood_fill->queue = malloc(image->height * image->width * sizeof(Pixel_Position));
     malloc_memory_check(flood_fill->queue);
     flood_fill->front = 0;
@@ -144,7 +138,7 @@ void connection_mode(Image_Struct *image, Template_Library *templates){
     }
 
     flood_fill.visited = allocate_grid(image->height, image->width);
-    
+    allocate_flood_fill(&flood_fill, image);
     // For each component, flood fill from it and see which others it reaches
     for(int a = 0; a < temp_list.num_found; a++){
         int connected[temp_list.num_found];
