@@ -111,13 +111,15 @@ static int touches_visited(const Image_Struct *image, const Flood_Fill_Queue *fl
 // Print "Component a connected to ..." (or "nothing") from the connected[] row.
 static void print_connections(int a, const int *connected, int count){
     // Ed's expected output has a space after "connected to" and after each number
+    int found_any = 0;
     printf("Component %d connected to ", a);
-    for(int c = 0; c < count; c++){
-        if(connected[c]){
-            printf("%d ", c);
+    for(int b = 0; b < count; b++){
+        if(connected[b]){
+            printf("%d ", b);
+            found_any = 1;
         }
     }
-    if(!memchr(connected, 1, count * sizeof(int))){
+    if(!found_any){
         printf("nothing");
     }
     printf("\n");

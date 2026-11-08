@@ -40,19 +40,16 @@ static void add_component(Template_Location_List *list, int template_index, int 
     list->num_found++;
 }
 
-
 // 1 if the template matches the image exactly with its bottom-left corner at (row, col), else 0.
 static int check_template_match(Image_Struct *image, Template_Library *templates, int template_index, int row, int col){
-    unsigned char *template = templates->bytes + (template_index * (COMPONENT_SIZE * COMPONENT_SIZE / 8)); // Each template is 128 bytes (32x32 bits)
-    for(int i = 0; i < COMPONENT_SIZE; i++){
-        for(int j = 0; j < COMPONENT_SIZE; j++){
-            unsigned char bit = (template[i * 4 + j / 8] >> (7 - (j % 8))) & 1;
-            if(bit != image->image_array[row + i][col + j]){
-                return 0; // Not a match
+    for(int r = 0; r < COMPONENT_SIZE; r++){
+        for(int c = 0; c < COMPONENT_SIZE; c++){
+            if(get_template_bit(templates, template_index, r, c) != image->image_array[row + r][col + c]){
+                return 0; // stop at the first mismatch
             }
         }
     }
-    return 1; // Match found
+    return 1;
 }
 
 // Slide every template over every position in the image and record each match.
@@ -80,10 +77,6 @@ void print_found_templates(Template_Location_List *temp_list){
         printf("type: %d, row: %d, column: %d\n", temp_list->items[i].template_index, temp_list->items[i].row, temp_list->items[i].col);
     }
 }
-
-
-
-
 
 /*////// Main Mode Function \\\\\\*/
 

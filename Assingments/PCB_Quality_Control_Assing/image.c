@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include "image.h"
 #include "memory.h"
+#include "bitmap.h"
 
 
 // 1 if the pixel's R + G + B is above the threshold, else 0.

@@ -2,9 +2,6 @@
 #define IMAGE_H
 
 // Loads a BMP board image and converts it into a grid of 1s and 0s.
-
-#include "bitmap.h"
-
 #define PIXEL_OFF        0
 #define PIXEL_ON         1
 #define PIXEL_BLOCKED    2     // inside a component box

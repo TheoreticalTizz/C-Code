@@ -62,7 +62,6 @@ int main(int argc, char *argv[]){
         free_templates(&templates);
         return 1;
     }
-
     free_templates(&templates);
     return 0;
 }
