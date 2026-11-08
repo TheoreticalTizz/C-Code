@@ -5,13 +5,13 @@
 #include "memory.h"
 
 // Increase the capacity of the list to new_capacity, preserving the existing items.
-static void increase_template_location_memory(Template_Location_List *temp_list, int new_capacity){
+static void increase_template_location_memory(Template_Location_List *components, int new_capacity){
     Template_Location *new_items = malloc(new_capacity * sizeof(Template_Location));
     malloc_memory_check(new_items);
-    memcpy(new_items, temp_list->items, temp_list->num_found * sizeof(Template_Location));
-    free(temp_list->items);
-    temp_list->items = new_items;
-    temp_list->capacity = new_capacity;
+    memcpy(new_items, components->items, components->num_found * sizeof(Template_Location));
+    free(components->items);
+    components->items = new_items;
+    components->capacity = new_capacity;
 }
 
 // Start an empty list with room for INITIAL_LIST_CAPACITY components.
@@ -40,25 +40,22 @@ static void add_component(Template_Location_List *list, int template_index, int 
     list->num_found++;
 }
 
-
 // 1 if the template matches the image exactly with its bottom-left corner at (row, col), else 0.
 static int check_template_match(Image_Struct *image, Template_Library *templates, int template_index, int row, int col){
-    unsigned char *template = templates->bytes + (template_index * (COMPONENT_SIZE * COMPONENT_SIZE / 8)); // Each template is 128 bytes (32x32 bits)
-    for(int i = 0; i < COMPONENT_SIZE; i++){
-        for(int j = 0; j < COMPONENT_SIZE; j++){
-            unsigned char bit = (template[i * 4 + j / 8] >> (7 - (j % 8))) & 1;
-            if(bit != image->image_array[row + i][col + j]){
-                return 0; // Not a match
+    for(int r = 0; r < COMPONENT_SIZE; r++){
+        for(int c = 0; c < COMPONENT_SIZE; c++){
+            if(get_template_bit(templates, template_index, r, c) != image->image_array[row + r][col + c]){
+                return 0; // stop at the first mismatch
             }
         }
     }
-    return 1; // Match found
+    return 1;
 }
 
 // Slide every template over every position in the image and record each match.
 // Rows go bottom to top and columns left to right, so the list comes out
 // already sorted the way the output needs.
-void template_search(Image_Struct *image, Template_Library *templates, Template_Location_List *temp_list){
+void template_search(Image_Struct *image, Template_Library *templates, Template_Location_List *components){
     int last_row = (int)image->height - COMPONENT_SIZE;
     int last_col = (int)image->width - COMPONENT_SIZE;
 
@@ -66,31 +63,28 @@ void template_search(Image_Struct *image, Template_Library *templates, Template_
         for(int col = 0; col <= last_col; col++){
             for(int t = 0; t < templates->num_templates; t++){
                 if(check_template_match(image, templates, t, row, col)){
-                    add_component(temp_list, t, row, col);
+                    add_component(components, t, row, col);
                 }
             }
         }
     }
 }
 
-void print_found_templates(Template_Location_List *temp_list){
-    printf("Found %d components:\n", temp_list->num_found);
-    //loop through all templates
-    for(int i = 0; i < temp_list->num_found; i++){
-        printf("type: %d, row: %d, column: %d\n", temp_list->items[i].template_index, temp_list->items[i].row, temp_list->items[i].col);
+// Print "Found N components:" then one line per component.
+void print_found_templates(Template_Location_List *components){
+    printf("Found %d components:\n", components->num_found);
+    // one line per component
+    for(int i = 0; i < components->num_found; i++){
+        printf("type: %d, row: %d, column: %d\n", components->items[i].template_index, components->items[i].row, components->items[i].col);
     }
 }
-
-
-
-
 
 /*////// Main Mode Function \\\\\\*/
 
 // 'l' mode: find all components and print them.
 // The caller frees the list with free_component_list (connection mode reuses it).
-void list_mode(Image_Struct *image, Template_Library *templates, Template_Location_List *temp_list){
-    init_component_list(temp_list);
-    template_search(image, templates, temp_list);
-    print_found_templates(temp_list);
+void list_mode(Image_Struct *image, Template_Library *templates, Template_Location_List *components){
+    init_component_list(components);
+    template_search(image, templates, components);
+    print_found_templates(components);
 }

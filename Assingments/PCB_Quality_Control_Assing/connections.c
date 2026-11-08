@@ -3,14 +3,10 @@
 #include <string.h>
 #include "connections.h"
 #include "memory.h"
-#include "image.h"
 
-//Checks the pixel is within the image bounds.
+// Checks the pixel is within the image bounds.
 static int is_out_of_bounds(const Image_Struct *image, int row, int col){
-    if(row < 0 || row >= (int)image->height || col < 0 || col >= (int)image->width){
-        return 1; // Out of bounds
-    }
-    return 0; // In bounds
+    return row < 0 || row >= (int)image->height || col < 0 || col >= (int)image->width;
 }
 
 // 1 if (row, col) is on the image AND was reached by the flood fill, else 0.
@@ -18,7 +14,7 @@ static int is_visited(const Image_Struct *image, const Flood_Fill_Queue *flood_f
     return !is_out_of_bounds(image, row, col) && flood_fill->visited[row][col];
 }
 
-//Checks neighbour pixel and adds it to the queue.
+// Checks neighbour pixel and adds it to the queue.
 static void neighbour_check(Image_Struct *image, Flood_Fill_Queue *flood_fill, int row, int col){
     //check if the pixel is within the image bounds
     if(is_out_of_bounds(image, row, col)){
@@ -38,11 +34,9 @@ static void neighbour_check(Image_Struct *image, Flood_Fill_Queue *flood_fill, i
 
 // Mark the component's 32 x 32 box as blocked
 static void block_component(Image_Struct *image, Template_Location *location){
-    //row
-    for(int i = 0; i < COMPONENT_SIZE; i++){
-        //col
-        for(int j = 0; j < COMPONENT_SIZE; j++){
-            image->image_array[location->row + i][location->col + j] = PIXEL_BLOCKED;
+    for(int r = 0; r < COMPONENT_SIZE; r++){
+        for(int c = 0; c < COMPONENT_SIZE; c++){
+            image->image_array[location->row + r][location->col + c] = PIXEL_BLOCKED;
         }
     }
 }
@@ -77,10 +71,10 @@ static void fill_from_component(Image_Struct *image, Flood_Fill_Queue *flood_fil
 
     // start from every wire pixel touching the component's box
     for(int k = 0; k < COMPONENT_SIZE; k++){
-        neighbour_check(image, flood_fill, component->row + COMPONENT_SIZE, component->col + k);
-        neighbour_check(image, flood_fill, component->row - 1, component->col + k);
-        neighbour_check(image, flood_fill, component->row + k, component->col - 1);
-        neighbour_check(image, flood_fill, component->row + k, component->col + COMPONENT_SIZE);
+        neighbour_check(image, flood_fill, component->row + COMPONENT_SIZE, component->col + k); // above
+        neighbour_check(image, flood_fill, component->row - 1, component->col + k); // below
+        neighbour_check(image, flood_fill, component->row + k, component->col - 1); // left
+        neighbour_check(image, flood_fill, component->row + k, component->col + COMPONENT_SIZE); // right
     }
 
     // spread to every connected wire pixel
@@ -111,13 +105,15 @@ static int touches_visited(const Image_Struct *image, const Flood_Fill_Queue *fl
 // Print "Component a connected to ..." (or "nothing") from the connected[] row.
 static void print_connections(int a, const int *connected, int count){
     // Ed's expected output has a space after "connected to" and after each number
+    int found_any = 0;
     printf("Component %d connected to ", a);
-    for(int c = 0; c < count; c++){
-        if(connected[c]){
-            printf("%d ", c);
+    for(int b = 0; b < count; b++){
+        if(connected[b]){
+            printf("%d ", b);
+            found_any = 1;
         }
     }
-    if(!memchr(connected, 1, count * sizeof(int))){
+    if(!found_any){
         printf("nothing");
     }
     printf("\n");
@@ -126,29 +122,29 @@ static void print_connections(int a, const int *connected, int count){
 
 /*////// Main Mode Function \\\\\\*/
 
+// 'c' mode: list components, then print which ones are connected by traces.
 void connection_mode(Image_Struct *image, Template_Library *templates){
-    //Set Up Flood Fill
-    Template_Location_List temp_list;
+    Template_Location_List components;
     Flood_Fill_Queue flood_fill;
-    list_mode(image, templates, &temp_list);
+    list_mode(image, templates, &components);
     
     // Component boxes act as walls for the flood fill
-    for(int i = 0; i < temp_list.num_found; i++){
-        block_component(image, &temp_list.items[i]);
+    for(int i = 0; i < components.num_found; i++){
+        block_component(image, &components.items[i]);
     }
 
     allocate_flood_fill(&flood_fill, image);
     // For each component, flood fill from it and see which others it reaches
-    for(int a = 0; a < temp_list.num_found; a++){
-        int connected[temp_list.num_found];
-        fill_from_component(image, &flood_fill, &temp_list.items[a]);
-        for(int b = 0; b < temp_list.num_found; b++){
-            connected[b] = (b != a) && touches_visited(image, &flood_fill, &temp_list.items[b]);
+    for(int a = 0; a < components.num_found; a++){
+        int connected[components.num_found];
+        fill_from_component(image, &flood_fill, &components.items[a]);
+        for(int b = 0; b < components.num_found; b++){
+            connected[b] = (b != a) && touches_visited(image, &flood_fill, &components.items[b]);
         }
         
-        print_connections(a, connected, temp_list.num_found);
+        print_connections(a, connected, components.num_found);
     }
     //Free the flood fill memory
     free_flood_fill(&flood_fill, image);
-    free_component_list(&temp_list);
+    free_component_list(&components);
 }

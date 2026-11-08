@@ -1,11 +1,12 @@
 #ifndef COMPONENTS_H
 #define COMPONENTS_H
 
-#define INITIAL_LIST_CAPACITY 10
 // Finds components on the board by template matching ('l' mode).
 
 #include "image.h"
 #include "templates.h"
+
+#define INITIAL_LIST_CAPACITY 10   // starting size of the component list
 
 // One found component
 typedef struct {
@@ -26,9 +27,9 @@ void init_component_list(Template_Location_List *list);
 // Free a list made by init_component_list.
 void free_component_list(Template_Location_List *list);
 // Find every component in the image (results sorted by row, then column).
-void template_search(Image_Struct *image, Template_Library *templates, Template_Location_List *temp_list);
+void template_search(Image_Struct *image, Template_Library *templates, Template_Location_List *components);
 // Print "Found N components:" and one line per component.
-void print_found_templates(Template_Location_List *temp_list);
+void print_found_templates(Template_Location_List *components);
 // 'l' mode: search and print. Caller frees the list.
-void list_mode(Image_Struct *image, Template_Library *templates, Template_Location_List *temp_list);
+void list_mode(Image_Struct *image, Template_Library *templates, Template_Location_List *components);
 #endif

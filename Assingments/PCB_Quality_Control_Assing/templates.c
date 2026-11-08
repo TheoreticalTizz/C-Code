@@ -3,9 +3,10 @@
 #include "templates.h"
 #include "memory.h"
 
+// Allocate space for num_templates templates.
 static void allocate_templates(Template_Library *templates, int num_templates){
     templates->num_templates = num_templates;
-    templates->bytes = malloc(templates->num_templates * 128 * sizeof(unsigned char));
+    templates->bytes = malloc(num_templates * TEMPLATE_BYTES);
     malloc_memory_check(templates->bytes);
 }
 
@@ -23,14 +24,12 @@ int read_templates(Template_Library *templates, const char *filename){
     if(file == NULL){
         return 1;
     }
-
     // byte 0 is the number of templates (read as 1 byte, not an int)
     unsigned char count;
     if(fread(&count, 1, 1, file) != 1){
         fclose(file);
         return 1;
     }
-
     // then TEMPLATE_BYTES per template; a short read means a broken file
     allocate_templates(templates, count);
     size_t expected = (size_t)count * TEMPLATE_BYTES;
@@ -39,7 +38,6 @@ int read_templates(Template_Library *templates, const char *filename){
         fclose(file);
         return 1;
     }
-
     fclose(file);
     return 0;
 }
@@ -74,8 +72,6 @@ int parse_template_index(const char *text, int num_templates){
     }
     return (int)index;
 }
-
-/*////// Main Mode Functions \\\\\\*/
 
 /*////// Main Mode Function \\\\\\*/
 
