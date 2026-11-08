@@ -3,9 +3,10 @@
 #include <string.h>
 #include "connections.h"
 #include "memory.h"
+#include "image.h"
 
 //Checks the pixel is within the image bounds.
-static int is_out_of_bounds(Image_Struct *image, int row, int col){
+static int is_out_of_bounds(const Image_Struct *image, int row, int col){
     if(row < 0 || row >= (int)image->height || col < 0 || col >= (int)image->width){
         return 1; // Out of bounds
     }
@@ -62,13 +63,12 @@ static void allocate_flood_fill(Flood_Fill_Queue *flood_fill, Image_Struct *imag
 }
 
 // Free the flood fill's visited array and queue
-static void free_flood_fill(Flood_Fill_Queue *flood_fill, Image_Struct *image, Template_Location_List *temp_list){
+static void free_flood_fill(Flood_Fill_Queue *flood_fill, Image_Struct *image){
     free(flood_fill->queue);
     for(unsigned int i = 0; i < image->height; i++){
         free(flood_fill->visited[i]);
     }
-    free(flood_fill->visited);
-    free(temp_list->items);
+    free_grid(flood_fill->visited, image->height);
 }
 
 // Reset the flood fill's visited array and queue to empty
@@ -119,6 +119,7 @@ static int touches_visited(const Image_Struct *image, const Flood_Fill_Queue *fl
 
 // Print "Component a connected to ..." (or "nothing") from the connected[] row.
 static void print_connections(int a, const int *connected, int count){
+    // Ed's expected output has a space after "connected to" and after each number
     printf("Component %d connected to ", a);
     for(int c = 0; c < count; c++){
         if(connected[c]){
@@ -145,7 +146,7 @@ void connection_mode(Image_Struct *image, Template_Library *templates){
         block_component(image, &temp_list.items[i]);
     }
 
-    allocate_flood_fill(&flood_fill, image);
+    flood_fill->visited = allocate_grid(image->height, image->width);
     
     // For each component, flood fill from it and see which others it reaches
     for(int a = 0; a < temp_list.num_found; a++){
@@ -161,5 +162,5 @@ void connection_mode(Image_Struct *image, Template_Library *templates){
 
 
     //Free the flood fill memory
-    free_flood_fill(&flood_fill, image, &temp_list);
+    free_flood_fill(&flood_fill, image);
 }

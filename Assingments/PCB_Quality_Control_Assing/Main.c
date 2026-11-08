@@ -59,7 +59,7 @@ int main(int argc, char *argv[])
         Template_Location_List temp_list;
         // load image
         
-        load_image(argv[3], &image);
+        allocate_grid(argv[3], &image);
     
         // list mode
         list_mode(&image, &templates, &temp_list);
@@ -67,17 +67,17 @@ int main(int argc, char *argv[])
 
         // free image
         free(temp_list.items); // Free the allocated memory
-        free_image(&image);
+        free_grid(image->image_array, image->height); // Free the allocated grid
         break;
     }
     case 'c':{
         // load image
-        load_image(argv[3], &image);
+        allocate_grid(argv[3], &image);
         // connections mode
         connection_mode(&image, &templates);
 
         // free image
-        free_image(&image);
+        free_grid(image->image_array, image->height); // Free the allocated grid
         break;
     }
     default:                           // Safety Net incase.

@@ -19,8 +19,8 @@ typedef struct {
 } Image_Struct;
 
 void load_image(char *location, Image_Struct *image_out);
-unsigned char **load_array(Bmp *image);
-void fill_array(Bmp *image, unsigned char **array);
-void free_image(Image_Struct *image);
+unsigned char **allocate_grid(Bmp *image);
+void threshold_image(Bmp *image, unsigned char **array);
+void free_grid(unsigned char **grid, unsigned int height);
 
 #endif
