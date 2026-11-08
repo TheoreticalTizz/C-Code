@@ -4,7 +4,6 @@
 #include "components.h"
 #include "memory.h"
 
-
 // Increase the capacity of the list to new_capacity, preserving the existing items.
 static void increase_template_location_memory(Template_Location_List *temp_list, int new_capacity){
     Template_Location *new_items = malloc(new_capacity * sizeof(Template_Location));

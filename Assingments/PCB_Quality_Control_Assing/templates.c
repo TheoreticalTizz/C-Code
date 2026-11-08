@@ -57,16 +57,6 @@ void print_template(Template_Library *templates, int index){
     }
 }
 
-static int check_template_match(Image_Struct *image, Template_Library *templates, int template_index, int row, int col){
-    for(int r = 0; r < COMPONENT_SIZE; r++){
-        for(int c = 0; c < COMPONENT_SIZE; c++){
-            if(get_template_bit(templates, template_index, r, c) != image->image_array[row + r][col + c]){
-                return 0; // Not a match
-            }
-        }
-    }
-    return 1; // Match found
-}
 
 /*////// Main Mode Functions \\\\\\*/
 
