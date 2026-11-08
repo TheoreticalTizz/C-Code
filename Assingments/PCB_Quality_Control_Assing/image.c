@@ -22,7 +22,7 @@ static void threshold_image(Bmp *image, unsigned char ** array){
 // Load a BMP image and convert it into a grid of 1s and 0s.
 void load_image(char *location, Image_Struct *image_out){
     Bmp image = read_bmp(location);
-    unsigned char ** array = allocate_grid(image.width, image.height);
+    unsigned char ** array = allocate_grid(image.height, image.width);
     threshold_image(&image, array);
     image_out->height = image.height;
     image_out->width = image.width;
@@ -31,7 +31,7 @@ void load_image(char *location, Image_Struct *image_out){
 }
 
 // Allocate a grid of unsigned char with the same dimensions as the image.
-unsigned char **allocate_grid(unsigned int width, unsigned int height){
+unsigned char **allocate_grid(unsigned int height, unsigned int width){
     unsigned char ** grid = malloc(height * sizeof(unsigned char *));
     malloc_memory_check(grid);
     for(unsigned int i = 0; i < height; i++){

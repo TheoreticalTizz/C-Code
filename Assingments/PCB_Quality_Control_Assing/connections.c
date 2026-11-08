@@ -137,7 +137,6 @@ void connection_mode(Image_Struct *image, Template_Library *templates){
         block_component(image, &temp_list.items[i]);
     }
 
-    flood_fill.visited = allocate_grid(image->height, image->width);
     allocate_flood_fill(&flood_fill, image);
     // For each component, flood fill from it and see which others it reaches
     for(int a = 0; a < temp_list.num_found; a++){
@@ -149,10 +148,7 @@ void connection_mode(Image_Struct *image, Template_Library *templates){
         
         print_connections(a, connected, temp_list.num_found);
     }
-
-
-
     //Free the flood fill memory
     free_flood_fill(&flood_fill, image);
-    free(temp_list.items);
+    free_component_list(&temp_list);
 }

@@ -19,7 +19,7 @@ typedef struct {
 } Image_Struct;
 
 void load_image(char *location, Image_Struct *image_out);
-unsigned char **allocate_grid(unsigned int width, unsigned int height);
+unsigned char **allocate_grid(unsigned int height, unsigned int width);
 void free_grid(unsigned char **grid, unsigned int height);
 void free_image(Image_Struct *image);
 
