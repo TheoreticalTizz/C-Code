@@ -20,5 +20,6 @@ void allocate_templates(Template_Library *templates, int num_templates);
 void free_templates(Template_Library *templates);
 void print_template(Template_Library *templates, int index);
 int template_mode(Template_Library *templates, int template_index);
+int get_template_bit(Template_Library *templates, int index, int row, int col);
 
 #endif
