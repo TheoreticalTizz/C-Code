@@ -59,20 +59,20 @@ int main(int argc, char *argv[])
         Template_Location_List temp_list;
         // load image
         
-        allocate_grid(argv[3], &image);
+        load_image(argv[3], &image);
     
         // list mode
         list_mode(&image, &templates, &temp_list);
 
 
         // free image
-        free(temp_list.items); // Free the allocated memory
+        free_component_list(&temp_list); // Free the allocated memory
         free_image(&image); // Free the allocated grid
         break;
     }
     case 'c':{
         // load image
-        allocate_grid(argv[3], &image);
+        load_image(argv[3], &image);
         // connections mode
         connection_mode(&image, &templates);
 

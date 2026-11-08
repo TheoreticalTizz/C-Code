@@ -9,3 +9,4 @@ void malloc_memory_check(void *pointer){
         exit(1);
     }
 }
+

@@ -5,6 +5,16 @@
 #include "memory.h"
 
 
+// Add one found component to the end of the list, growing it if full.
+static void add_component(Template_Location_List *list, int template_index, int row, int col){
+    if(list->num_found >= list->capacity){
+        increase_template_location_memory(list, list->capacity * 2);
+    }
+    list->items[list->num_found].row = row;
+    list->items[list->num_found].col = col;
+    list->items[list->num_found].template_index = template_index;
+    list->num_found++;
+}
 
 void increase_template_location_memory(Template_Location_List *temp_list, int new_capacity){
     Template_Location *new_items = malloc(new_capacity * sizeof(Template_Location)); //Double the capacity
@@ -41,10 +51,7 @@ void template_search(Image_Struct *image, Template_Library *templates, Template_
                     if(temp_list->num_found >= temp_list->capacity){
                         increase_template_location_memory(temp_list, temp_list->capacity * 2);
                     }
-                    temp_list->items[temp_list->num_found].row = i;
-                    temp_list->items[temp_list->num_found].col = j;
-                    temp_list->items[temp_list->num_found].template_index = t;
-                    temp_list->num_found++;
+                    add_component(temp_list, t, i, j);
                 }
             }
         }
@@ -59,14 +66,26 @@ void print_found_templates(Template_Location_List *temp_list){
     }
 }
 
+// Start an empty list with room for INITIAL_LIST_CAPACITY components.
+void init_component_list(Template_Location_List *list){
+    list->items = NULL;
+    list->num_found = 0;
+    list->capacity = 0;
+    increase_template_location_memory(list, INITIAL_LIST_CAPACITY);
+}
+
+// Free the list made by init_component_list.
+void free_component_list(Template_Location_List *list){
+    free(list->items);
+    list->items = NULL;
+    list->num_found = 0;
+}
+
 /*////// Main Mode Functions \\\\\\*/
 
 void list_mode(Image_Struct *image, Template_Library *templates, Template_Location_List *temp_list){
     
-    temp_list->items = NULL;
-    temp_list->num_found = 0;
-    temp_list->capacity = 0;
-    increase_template_location_memory(temp_list, 10); // Initialize with capacity for 10 items
+    init_component_list(temp_list);
     template_search(image, templates, temp_list);
     print_found_templates(temp_list);
 }

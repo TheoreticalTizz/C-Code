@@ -41,7 +41,8 @@ int read_templates(Template_Library *templates, char *filename){
 
 
 void print_template(Template_Library *templates, int index){
-    unsigned char *template = templates->bytes + (index * 128);
+    unsigned char *template = templates->bytes + index * TEMPLATE_BYTES; // Ensure the template is valid
+
     printf("Template data:\n");
     // loop the y-axis
     for(int i = COMPONENT_SIZE - 1; i >= 0; i--){
@@ -55,6 +56,12 @@ void print_template(Template_Library *templates, int index){
         }
         printf("\n");
     }
+}
+
+// Return the bit (0 or 1) at (row, col) of template number index.
+int get_template_bit(Template_Library *templates, int index, int row, int col){
+    unsigned char *template = templates->bytes + index * TEMPLATE_BYTES;
+    return (template[row * BYTES_PER_ROW + col / BITS_PER_BYTE] >> (BITS_PER_BYTE - 1 - col % BITS_PER_BYTE)) & 1;
 }
 
 
