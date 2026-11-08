@@ -1,89 +1,68 @@
 #include <stdio.h>
 #include <string.h>
-#include <stdlib.h>
-
 
 #include "templates.h"
 #include "image.h"
 #include "components.h"
 #include "connections.h"
 
+#define EXPECTED_ARGS 4   // program name + mode + template file + index/image
 
-int main(int argc, char *argv[]) 
-{   // return ONE when failed or Error occured.
-    if (argc != 4){
-        printf("Invalid arguements!\n");
+// 1 if mode is exactly one of "t", "l" or "c", else 0.
+static int is_valid_mode(const char *mode){
+    return strlen(mode) == 1 && (mode[0] == 't' || mode[0] == 'l' || mode[0] == 'c');
+}
+
+// Returns 0 on success, 1 on any error.
+int main(int argc, char *argv[]){
+    if(argc != EXPECTED_ARGS){
+        printf("Invalid arguements!\n");   // spelling as required by the spec
         return 1;
-
     }
 
-    // Mode //
-    if(strlen(argv[1]) != 1 || (argv[1][0] != 't' && argv[1][0] != 'l' && argv[1][0] != 'c')){
+    if(!is_valid_mode(argv[1])){
         printf("Invalid mode selected!\n");
         return 1;
     }
 
-    Image_Struct image;
     Template_Library templates;
-    if (read_templates(&templates, argv[2])) {
+    if(read_templates(&templates, argv[2])){
         printf("Can't load template file\n");
-
         return 1;
     }
 
-    switch (argv[1][0]) {
+    Image_Struct image;
+
+    switch(argv[1][0]){
     case 't':{
-        // read template file
-        char *end;
-        long template_index = strtol(argv[3], &end, 10); // Convert the template index to an integer
-        if (*end != '\0' || end == argv[3]){
-            // leftover character, OR nothing was read at all → invalid input
+        int template_index = parse_template_index(argv[3], templates.num_templates);
+        if(template_index < 0){
             printf("Template index out of range\n");
             free_templates(&templates);
             return 1;
         }
-        
-        if(template_index < 0 || template_index >= templates.num_templates){
-            printf("Template index out of range\n");
-            free_templates(&templates);
-            return 1;
-        }
-        //convert long to int
-        int template_index_int = (int)template_index;
-        // template mode
-        template_mode(&templates, template_index_int);
-        
+        template_mode(&templates, template_index);
         break;
     }
     case 'l':{
-        Template_Location_List temp_list;
-        // load image
-        
+        Template_Location_List components;
         load_image(argv[3], &image);
-    
-        // list mode
-        list_mode(&image, &templates, &temp_list);
-
-
-        // free image
-        free_component_list(&temp_list); // Free the allocated memory
-        free_image(&image); // Free the allocated grid
+        list_mode(&image, &templates, &components);
+        free_component_list(&components);
+        free_image(&image);
         break;
     }
     case 'c':{
-        // load image
         load_image(argv[3], &image);
-        // connections mode
         connection_mode(&image, &templates);
-
-        // free image
-        free_image(&image); // Free the allocated grid
+        free_image(&image);
         break;
     }
-    default:                           // Safety Net incase.
+    default:   // can't happen: is_valid_mode already checked the mode
         free_templates(&templates);
         return 1;
     }
+
     free_templates(&templates);
     return 0;
 }
